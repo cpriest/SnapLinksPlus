@@ -39,10 +39,10 @@ Snap Links is a browser add-on that lets you lasso links, checkboxes, and other 
 | Action | Snap Links Plus | Linkclump |
 | --- | --- | --- |
 | **Open links in new tabs** | Yes (default) | Yes (default) |
-| **Open links as tabs in new window** | Planned ([#182](https://github.com/cpriest/SnapLinksPlus/issues/182)) | Yes |
-| **Open links in new windows** | Planned ([#576](https://github.com/cpriest/SnapLinksPlus/issues/576)) | Yes |
+| **Open Links in a New Window** | Yes | Yes |
+| **Open each Link in its own Window** | Yes | Yes |
 | **Copy URLs to clipboard** | Yes | Yes |
-| **Bookmark selected links** | Planned ([#216](https://github.com/cpriest/SnapLinksPlus/issues/216)) | Yes |
+| **Bookmark selected links** | Yes | Yes |
 
 
 ## Contributors Needed
