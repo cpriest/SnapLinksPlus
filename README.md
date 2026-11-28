@@ -55,7 +55,17 @@ If you're interested, please reach out by [opening a ticket](https://github.com/
 
 Thanks!
 
-### GNU/Linux
-On Firefox-based browsers for GNU/Linux, Snap Links Plus is affected by a long-standing issue where [right click pulls context menu before snap drag](https://github.com/cpriest/SnapLinksPlus/issues/400), blocking links from being selected. Given the lack of recent activity on the underlying Firefox bugs ([bug 1443482](https://bugzilla.mozilla.org/show_bug.cgi?id=1443482) and [bug 1448442](https://bugzilla.mozilla.org/show_bug.cgi?id=1448442)), bringing fresh attention to them on Bugzilla can help prioritize a fix.
+### Local files (file:// pages)
+Firefox does not let add-ons run on local files until you allow it for each add-on. To use Snap Links on `file://` pages:
 
-Meanwhile, [Linkclump for Firefox](https://addons.mozilla.org/en-US/firefox/addon/linkclump-for-firefox/) is a solid alternative for link management. By default, hold the Z key, hold the left mouse button, and drag the cursor over links, then release the button to open them in new tabs.
+1. Open `about:addons` and select **Snap Links**.
+2. Open the **Permissions** tab.
+3. Turn on **Access local files on your computer**.
+4. Reload any local page that is already open.
+
+### GNU/Linux and macOS
+On Linux and macOS, Firefox opens the context menu when you press the right mouse button, not when you release it. This stopped right-button drags ([#400](https://github.com/cpriest/SnapLinksPlus/issues/400)).
+
+Snap Links now fixes this itself. While the right mouse button starts a selection, Snap Links tells Firefox to open the context menu when you release the button. A right-click without a drag still shows the context menu. This applies to every right-click in Firefox, not only to drags. If you change Snap Links to another mouse button, or disable or remove Snap Links, Firefox goes back to its normal behavior.
+
+If the context menu still opens when you start a drag, another add-on or a policy may control this Firefox setting. Then set `ui.context_menus.after_mouseup` to `true` in `about:config`.
