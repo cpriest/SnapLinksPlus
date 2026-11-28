@@ -168,6 +168,29 @@ describe('during the drag', () => {
 		expect(container().querySelector('.SL_SelectionLabel').innerHTML).toBe('1 Links');
 	});
 
+	test('the lasso and the highlights are styled through element.style, which a page CSP cannot block (#527)', () => {
+		// With a CSP such as `style-src 'self'`, Firefox drops a <style> element and style attributes that come from markup or
+		// setAttribute(): the lasso lost its outline and position and its counter ended up in the top-left corner.
+		let setAttribute = jest.spyOn(Element.prototype, 'setAttribute');
+		try {
+			down(50, 50);
+			move(450, 200);
+
+			let rect = container().querySelector('.SL_SelectionRect');
+
+			expect(document.querySelector('style')).toBeNull();
+			expect(setAttribute.mock.calls.filter(([name]) => name.toLowerCase() === 'style')).toEqual([]);
+			expect([getComputedStyle(container()).position, getComputedStyle(container()).zIndex]).toEqual(['absolute', '999999']);
+			expect(getComputedStyle(rect).position).toBe('absolute');
+			expect(rect.style.outline).toMatch(/dashed/);
+			expect(getComputedStyle(rect.firstElementChild).position).toBe('absolute');
+			expect(getComputedStyle(container().querySelector('svg')).position).toBe('absolute');
+			expect(container().querySelector('rect.ActOn').style.cssText).toBe(run('Prefs.HighlightStyles_ActOnElements'));
+		} finally {
+			setAttribute.mockRestore();
+		}
+	});
+
 	test('dragging past the bottom of the window autoscrolls', () => {
 		down(50, 50);
 		move(450, 900);
@@ -434,5 +457,44 @@ describe('GetClientDims (the viewport, not the page)', () => {
 
 		fake(document.documentElement, 'clientHeight', 0);
 		expect(dims()).toEqual([1024, 768]);
+	});
+});
+
+describe('after a selection', () => {
+	test('scrolling a scrollable part of the page (a sidebar, a chat list) neither searches again nor throws, now that the lasso is gone', () => {
+		drag([50, 50], [450, 200]);
+
+		let errors = [], selected = [];
+		let onError = (e) => errors.push(e.error);
+		window.addEventListener('error', onError);
+		run('(log) => sub(ElementsSelected, c => log.push(c))')(selected);
+
+		document.body.dispatchEvent(new Event('scroll'));
+		window.removeEventListener('error', onError);
+
+		expect(errors).toEqual([]);
+		expect(selected).toEqual([]);
+	});
+
+	test('scrolling a scrollable part of the page during a drag still searches again, as before', () => {
+		down(50, 50);
+		move(450, 200);
+
+		let selected = [];
+		run('(log) => sub(ElementsSelected, c => log.push(c))')(selected);
+		document.body.dispatchEvent(new Event('scroll'));
+		up(450, 200);
+
+		expect(selected.map(c => c.Links.map(a => a.id))).toEqual([['a', 'b']]);
+	});
+
+	test('each drag does not add another ElementsSelected listener', () => {
+		drag([50, 50], [450, 200]);
+		let afterOne = run('channels.elementsselected.length');
+
+		drag([50, 50], [450, 200]);
+		drag([50, 50], [450, 200]);
+
+		expect(run('channels.elementsselected.length')).toBe(afterOne);
 	});
 });

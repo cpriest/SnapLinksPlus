@@ -182,8 +182,12 @@ class ElementIndexer {
 
 		sub(DragCompleted, (data) => {
 			delete this._Elements;
+			delete this.LastDragDims;
 		});
 		sub(ElementPositionsChanged, (data) => {
+			if(!this.LastDragDims)
+				return;
+
 			this.UpdateIndex();
 			pub(ElementsSelected, this.Search(this.LastDragDims));
 		});
@@ -330,6 +334,7 @@ class ElementIndexer {
 		let elContainer                 = document.querySelector('DIV.SnapLinksContainer');
 
 		// We move our container down the zIndex for document.elementFromPoint purposes, seems to have little impact on performance
+		let zIndex               = elContainer.style.zIndex;
 		elContainer.style.zIndex = '-999999';
 
 		for(let j = FirstBucket; j <= LastBucket; j++) {
@@ -360,6 +365,7 @@ class ElementIndexer {
 							let elPoint = document.elementFromPoint(left, top);
 
 							if(elPoint != elem && !elem.contains(elPoint) && elPoint.tagName !== 'LABEL' &&
+							!(elPoint.contains(elem) && getComputedStyle(elem).pointerEvents === 'none') &&
 							!Array.from(elem.labels || []).some(label => label.contains(elPoint))) {
 								elemNotes.Obscured = true;
 								this.BoundaryIndex[j].delete(elem);
@@ -386,7 +392,7 @@ class ElementIndexer {
 				NonMatches.add(elem);
 			}
 		}
-		elContainer.style.zIndex = '';
+		elContainer.style.zIndex = zIndex;
 
 		if(rr)
 			rr.report(Matches.size);
