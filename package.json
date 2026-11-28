@@ -24,8 +24,7 @@
 		"handlebars-cond": "^1.0.3",
 		"jest": "^30.5.2",
 		"jest-environment-jsdom": "^30.5.2",
-		"web-ext": "^10.8.0",
-		"webextension-polyfill": "^0.12.0"
+		"web-ext": "^10.8.0"
 	},
 	"scripts": {
 		"lint": "eslint src/",
@@ -35,5 +34,8 @@
 		"run-ff": "node scripts/run-browser.mjs firefox",
 		"run-chrome": "node scripts/run-browser.mjs chrome",
 		"run-edge": "node scripts/run-browser.mjs edge"
+	},
+	"dependencies": {
+		"webextension-polyfill": "^0.12.0"
 	}
 }
