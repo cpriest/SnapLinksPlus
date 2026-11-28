@@ -27,6 +27,7 @@ module.exports = [
 			'insecure/',
 			'local/',
 			'SnapLinksDev*/',
+			'.claude/',	// Claude Code's worktrees (.claude/worktrees/) hold whole checkouts, build output included
 		],
 	},
 
