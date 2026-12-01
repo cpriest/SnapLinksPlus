@@ -239,6 +239,16 @@ describe('colors', () => {
 		expect([el('SelectionRectColor').value, el('HighlightColor').value]).toEqual(['#009900', '#ff0000']);
 		expect(stored()).toMatchObject({ SelectionRectColor: '#009900', HighlightColor: '#ff0000' });
 	});
+
+	test('Use legacy colors puts the colors of 3.2.1 and earlier back, and saves them', async () => {
+		await load();
+
+		el('LegacyColors').click();
+		await flush();
+
+		expect([el('SelectionRectColor').value, el('HighlightColor').value]).toEqual(['#00c800', '#00ff00']);
+		expect(stored()).toMatchObject({ SelectionRectColor: '#00c800', HighlightColor: '#00ff00' });
+	});
 });
 
 describe('developer options', () => {

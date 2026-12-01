@@ -81,19 +81,24 @@ class Options {
 			.then(() => this.SetupSitesPermission());
 	}
 
+	/**
+	 * "Default colors" puts the current default colors back; "Use legacy colors" puts back the colors of 3.2.1 and earlier.
+	 * Each fills the color pickers and fires their input event, so the binding saves them as if picked by hand.
+	 */
 	SetupResetColors() {
-		let button = $('#ResetColors')[0];
-
-		if(!button)
-			return;
-
-		button.addEventListener('click', () => {
-			for(let key of ['SelectionRectColor', 'HighlightColor']) {
+		let setColors = colors => {
+			for(let [key, color] of Object.entries(colors)) {
 				let node   = document.getElementById(key);
-				node.value = this.prefs.Defaults[key];
+				node.value = color;
 				node.dispatchEvent(new Event('input'));
 			}
-		});
+		};
+
+		$('#ResetColors')[0]?.addEventListener('click', () => setColors({
+			SelectionRectColor: this.prefs.Defaults.SelectionRectColor,
+			HighlightColor:     this.prefs.Defaults.HighlightColor,
+		}));
+		$('#LegacyColors')[0]?.addEventListener('click', () => setColors({ SelectionRectColor: '#00c800', HighlightColor: '#00ff00' }));
 	}
 
 	/**
