@@ -9,7 +9,7 @@
 /vendor/
 /composer.lock
 /artifacts/
-/node_modules/
+/node_modules
 *.swp
 npm-debug.log*
 *.log
