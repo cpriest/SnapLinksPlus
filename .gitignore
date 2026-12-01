@@ -29,3 +29,5 @@ SnapLinksDev
 SnapLinksDev-*/
 /.vscode/
 /.claude/
+/.idea/db-forest-config.xml
+/.idea/GitScopePro.xml
