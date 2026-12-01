@@ -27,23 +27,28 @@ beforeEach(async () => {
 	published = [];
 	run('(log) => { sub(DragRectChanged, d => log.push({ ...d, dims: { ...d.dims } })); }')(published);
 
-	selection = new (run('SelectionRect'))();
+	selection = new(run('SelectionRect'))();
 });
 
 afterEach(() => cleanup());
 
 describe('construction', () => {
-	test('adds a hidden, positioned container and a style node', () => {
+	test('adds a hidden container, positioned by its own inline style rather than a style node (#527)', () => {
 		expect(container().style.display).toBe('none');
 		expect(container().querySelector('.SL_SelectionRect > .SL_SelectionLabel')).not.toBeNull();
-		expect(document.head.querySelector('style')).toBe(selection.StyleNode);
+		expect(document.querySelector('style')).toBeNull();
+		let { position, top, left, zIndex, pointerEvents } = container().style;
+		expect({ position, top, left, zIndex, pointerEvents }).toEqual({ position: 'absolute', top: '0px', left: '0px', zIndex: '999999', pointerEvents: 'none' });
+		expect(selection.elRect.style.position).toBe('absolute');
+		expect(selection.elRect.style.outline).toMatch(/dashed/);
+		expect(label().style.position).toBe('absolute');
 	});
 
 	test('announces the container so the SVG overlay can attach to it', () => {
 		let announced = [];
 		run('(log) => { sub(ContainerElementCreated, c => log.push(c)); }')(announced);
 
-		let second = new (run('SelectionRect'))();
+		let second = new(run('SelectionRect'))();
 
 		expect(announced).toEqual([second.elContainer]);
 	});
@@ -78,10 +83,10 @@ describe('SetBottomRight', () => {
 		expect(published[0].dims).toMatchObject({ top: 100, left: 200, bottom: 300, right: 500 });
 	});
 
-	test('the selection is clipped to the document, less a 2px margin', () => {
+	test('the selection is clipped to the document, less the 3px outline', () => {
 		selection.SetOrigin(100, 200).SetBottomRight(5000, 5000);
 
-		expect(published[0].dims).toMatchObject({ bottom: 798, right: 998 });
+		expect(published[0].dims).toMatchObject({ bottom: 797, right: 997 });
 	});
 });
 
@@ -103,7 +108,7 @@ describe('link counter', () => {
 	/** Selects a CategorizedCollection of the given markup, ALT held so font weight filtering (which needs layout) is skipped */
 	const selectMarkup = (html) => {
 		run('LastModifierKeys = ALT');
-		run('(c) => pub(ElementsSelected, c)')(new (run('CategorizedCollection'))(Object.values(build(html))));
+		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))(Object.values(build(html))));
 	};
 
 	test('counts distinct hrefs', () => {
@@ -112,6 +117,7 @@ describe('link counter', () => {
 		expect(label().textContent).toBe('2 Links');
 	});
 
+	/* eslint-disable max-len -- one line of markup per case */
 	test.each([
 		['only checkboxes', '<input id="c1" type="checkbox"><input id="c2" type="checkbox"><input id="c3" type="checkbox">', '3 Checkboxes'],
 		['only radio buttons', '<input id="r1" type="radio"><input id="r2" type="radio">', '2 Radio Buttons'],
@@ -126,6 +132,7 @@ describe('link counter', () => {
 
 		expect(label().textContent).toBe(expected);
 	});
+	/* eslint-enable max-len */
 
 	test.each([
 		[true, '1 Links'],
@@ -164,23 +171,30 @@ describe('link counter', () => {
 });
 
 describe('DOM lifecycle', () => {
-	test('DragStarted puts the container and style in the page', () => {
+	test('DragStarted puts the container in the page', () => {
 		selection.RemoveElements();
 		expect(container()).toBeNull();
 
 		run('pub(DragStarted, {})');
 
 		expect(container()).toBe(selection.elContainer);
-		expect(document.head.contains(selection.StyleNode)).toBe(true);
 	});
 
-	test('DragCompleted removes them, hides the container and resets the rect', () => {
+	test('DragStarted outlines the rect in SelectionRectColor, read at each drag so a color chosen in the options needs no reload', () => {
+		run('pub(DragStarted, {})');
+		expect(selection.elRect.style.outlineColor).toMatch(/^(#009900|rgb\(0, 153, 0\))$/);
+
+		run('Prefs = { ...DefaultPrefs, SelectionRectColor: "#ff8800" }');
+		run('pub(DragStarted, {})');
+		expect(selection.elRect.style.outlineColor).toMatch(/^(#ff8800|rgb\(255, 136, 0\))$/);
+	});
+
+	test('DragCompleted removes it, hides the container and resets the rect', () => {
 		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 
 		run('pub(DragCompleted, {})');
 
 		expect(container()).toBeNull();
-		expect(document.head.contains(selection.StyleNode)).toBe(false);
 		expect(selection.elContainer.style.display).toBe('none');
 		expect(selection.dims).toMatchObject({ width: 0, height: 0 });
 	});
@@ -189,17 +203,23 @@ describe('DOM lifecycle', () => {
 describe('site CSS resets (#567)', () => {
 	test('a `background-color: inherit` reset does not paint the selection rect opaque', () => {
 		// notepad-plus-plus.org resets every element to `background-color: inherit`, so the rect inherited the opaque page background.
-		// The site style goes first so that, in jsdom as in a browser, the extension's rules win.
+		// The extension's inline styles win over the site's rule.
 		let siteStyle = document.createElement('style');
 		siteStyle.textContent = 'html { background-color: #fefefe; } *, *::before, *::after { background-color: inherit; }';
 		document.head.appendChild(siteStyle);
 
-		let second = new (run('SelectionRect'))();
+		let second = new(run('SelectionRect'))();
 		second.SetOrigin(100, 200).SetBottomRight(300, 500);
 
 		expect(getComputedStyle(second.elRect).backgroundColor).toBe('rgba(0, 0, 0, 0)');
 		expect(getComputedStyle(second.elContainer).backgroundColor).toBe('rgba(0, 0, 0, 0)');
 
 		siteStyle.remove();
+	});
+});
+
+describe('selection rect outline', () => {
+	test('is a 3px dashed line', () => {
+		expect(selection.elRect.style.outline.split(' ')).toEqual(expect.arrayContaining(['3px', 'dashed']));
 	});
 });

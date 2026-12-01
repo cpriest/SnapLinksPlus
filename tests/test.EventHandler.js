@@ -168,6 +168,30 @@ describe('during the drag', () => {
 		expect(container().querySelector('.SL_SelectionLabel').innerHTML).toBe('1 Links');
 	});
 
+	test('the lasso and the highlights are styled through element.style, which a page CSP cannot block (#527)', () => {
+		// With a CSP such as `style-src 'self'`, Firefox drops a <style> element and style attributes that come from markup or
+		// setAttribute(): the lasso lost its outline and position and its counter ended up in the top-left corner.
+		let setAttribute = jest.spyOn(Element.prototype, 'setAttribute');
+		try {
+			down(50, 50);
+			move(450, 200);
+
+			let rect = container().querySelector('.SL_SelectionRect');
+
+			expect(document.querySelector('style')).toBeNull();
+			expect(setAttribute.mock.calls.filter(([name]) => name.toLowerCase() === 'style')).toEqual([]);
+			expect([getComputedStyle(container()).position, getComputedStyle(container()).zIndex]).toEqual(['absolute', '999999']);
+			expect(getComputedStyle(rect).position).toBe('absolute');
+			expect(rect.style.outline).toMatch(/dashed/);
+			expect(getComputedStyle(rect.firstElementChild).position).toBe('absolute');
+			expect(getComputedStyle(container().querySelector('svg')).position).toBe('absolute');
+			expect(container().querySelector('rect.ActOn').style.cssText)
+				.toBe(run('`fill: ${Prefs.HighlightColor}; stroke: ${Prefs.HighlightColor}; ${Prefs.HighlightStyles_ActOnElements}`'));
+		} finally {
+			setAttribute.mockRestore();
+		}
+	});
+
 	test('dragging past the bottom of the window autoscrolls', () => {
 		down(50, 50);
 		move(450, 900);
@@ -279,6 +303,112 @@ describe('finishing the drag', () => {
 		drag([700, 700], [900, 900]);
 
 		expect(sent()).toEqual([]);
+	});
+});
+
+describe('Shift+click when Shift+left button activates (#361)', () => {
+	const shift = { buttons: LMB, button: 0, shiftKey: true };
+	/** [anchorOffset, focusOffset, selected text] */
+	const sel   = () => [getSelection().anchorOffset, getSelection().focusOffset, getSelection().toString()];
+
+	let text;
+
+	/** @param {object} sync    Activation prefs */
+	async function reload(sync) {
+		cleanup();
+		cleanup = trackListeners();
+		await load({ sync });
+	}
+
+	beforeEach(async () => {
+		await reload({ ActivateMouseButton: LMB, ActivateModifiers: 4 });
+
+		let p = document.createElement('p');
+		p.textContent = 'Alpha bravo charlie';
+		document.body.appendChild(p);
+		text = p.firstChild;
+
+		getSelection().collapse(text, 2);
+		document.caretPositionFromPoint = jest.fn(() => ({ offsetNode: text, offset: 11 }));
+	});
+
+	afterEach(() => {
+		delete document.caretPositionFromPoint;
+		delete document.caretRangeFromPoint;
+		getSelection().removeAllRanges();
+	});
+
+	test('a Shift+click extends the text selection to the clicked point, as the browser would', () => {
+		let e = down(50, 50, shift);
+		up(50, 50, shift);
+
+		expect(e.defaultPrevented).toBe(true);
+		expect(document.caretPositionFromPoint).toHaveBeenCalledWith(50, 50);
+		expect(sel()).toEqual([2, 11, 'pha bravo']);
+	});
+
+	test('with no selection yet, a Shift+click places the caret at the clicked point', () => {
+		getSelection().removeAllRanges();
+
+		down(50, 50, shift);
+		up(50, 50, shift);
+
+		expect(getSelection().isCollapsed).toBe(true);
+		expect(sel()).toEqual([11, 11, '']);
+	});
+
+	test('Chrome before 128 has no caretPositionFromPoint: caretRangeFromPoint is used', () => {
+		delete document.caretPositionFromPoint;
+		document.caretRangeFromPoint = jest.fn(() => {
+			let range = document.createRange();
+			range.setStart(text, 6);
+			return range;
+		});
+
+		down(50, 50, shift);
+		up(50, 50, shift);
+
+		expect(sel()).toEqual([2, 6, 'pha ']);
+	});
+
+	test('a Shift+drag still selects links and leaves the text selection alone (#302)', () => {
+		down(50, 50, shift);
+		move(450, 200, shift);
+		up(450, 200, shift);
+
+		expect(sent()).toHaveLength(1);
+		expect(sel()).toEqual([2, 2, '']);
+	});
+
+	test('a press released further away than Activation_Min is not a click, even before the lasso shows', () => {
+		down(50, 50, shift);
+		up(60, 50, shift);
+
+		expect(sel()).toEqual([2, 2, '']);
+	});
+
+	test('a Shift+click in a text field is left to the field', () => {
+		let input = document.createElement('input');
+		document.body.appendChild(input);
+
+		mouse('mousedown', { ...shift, clientX: 50, clientY: 50 }, input);
+		mouse('mouseup', { shiftKey: true, clientX: 50, clientY: 50 }, input);
+
+		expect(document.caretPositionFromPoint).not.toHaveBeenCalled();
+		expect(sel()).toEqual([2, 2, '']);
+	});
+
+	test('other activations leave the text selection alone: Ctrl+left click, Shift+right click', async () => {
+		await reload({ ActivateMouseButton: LMB, ActivateModifiers: 1 });
+		down(50, 50, { buttons: LMB, button: 0, ctrlKey: true });
+		up(50, 50, { ctrlKey: true });
+
+		await reload({ ActivateMouseButton: RMB, ActivateModifiers: 4 });
+		down(50, 50, { shiftKey: true });
+		up(50, 50, { shiftKey: true });
+
+		expect(document.caretPositionFromPoint).not.toHaveBeenCalled();
+		expect(sel()).toEqual([2, 2, '']);
 	});
 });
 
@@ -434,5 +564,44 @@ describe('GetClientDims (the viewport, not the page)', () => {
 
 		fake(document.documentElement, 'clientHeight', 0);
 		expect(dims()).toEqual([1024, 768]);
+	});
+});
+
+describe('after a selection', () => {
+	test('scrolling a scrollable part of the page (a sidebar, a chat list) neither searches again nor throws, now that the lasso is gone', () => {
+		drag([50, 50], [450, 200]);
+
+		let errors = [], selected = [];
+		let onError = (e) => errors.push(e.error);
+		window.addEventListener('error', onError);
+		run('(log) => sub(ElementsSelected, c => log.push(c))')(selected);
+
+		document.body.dispatchEvent(new Event('scroll'));
+		window.removeEventListener('error', onError);
+
+		expect(errors).toEqual([]);
+		expect(selected).toEqual([]);
+	});
+
+	test('scrolling a scrollable part of the page during a drag still searches again, as before', () => {
+		down(50, 50);
+		move(450, 200);
+
+		let selected = [];
+		run('(log) => sub(ElementsSelected, c => log.push(c))')(selected);
+		document.body.dispatchEvent(new Event('scroll'));
+		up(450, 200);
+
+		expect(selected.map(c => c.Links.map(a => a.id))).toEqual([['a', 'b']]);
+	});
+
+	test('each drag does not add another ElementsSelected listener', () => {
+		drag([50, 50], [450, 200]);
+		let afterOne = run('channels.elementsselected.length');
+
+		drag([50, 50], [450, 200]);
+		drag([50, 50], [450, 200]);
+
+		expect(run('channels.elementsselected.length')).toBe(afterOne);
 	});
 });

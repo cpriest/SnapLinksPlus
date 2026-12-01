@@ -29,7 +29,7 @@ describe('RectMapper', () => {
 	let mapper;
 
 	beforeEach(() => {
-		mapper = new (run('RectMapper'))();
+		mapper = new(run('RectMapper'))();
 	});
 
 	describe('GetElementRects', () => {
@@ -166,7 +166,7 @@ describe('ElementIndexer', () => {
 
 		run('ElemDocRects = new RectMapper()');
 		run('SvgOverlay = { AddRect() {}, AddPoint() {}, AddIndexBoundaryMark() {}, Release() {} }');
-		indexer = new (run('ElementIndexer'))();
+		indexer = new(run('ElementIndexer'))();
 
 		return els;
 	};
@@ -232,6 +232,24 @@ describe('ElementIndexer', () => {
 			expect(ids(search(400, 0, 500, 200))).toEqual([]);
 		});
 
+		test('a pointer-events: none element hit-tested through to an ancestor is not considered covered', () => {
+			// elementFromPoint skips pointer-events: none elements and returns the ancestor behind them (#552)
+			setup('<div id="page"><input id="bare" type="checkbox" style="pointer-events: none">' +
+					'<div id="wrap"><input id="cb" type="checkbox" style="pointer-events: none"></div></div>',
+				{ wrap: [405, 5, 445, 50], page: [200, 0, 460, 60], bare: [210, 10, 240, 40], cb: [410, 10, 440, 40] });
+			indexer.UpdateIndex();
+
+			expect(ids(search(200, 0, 460, 60))).toEqual(['bare', 'cb']);
+		});
+
+		test('a pointer-events: none element covered by an unrelated element is still excluded', () => {
+			setup('<input id="cb" type="checkbox" style="pointer-events: none"><div id="cover"></div>',
+				{ cover: [405, 5, 445, 50], cb: [410, 10, 440, 40] });
+			indexer.UpdateIndex();
+
+			expect(ids(search(400, 0, 460, 60))).toEqual([]);
+		});
+
 		test('an element whose center is a descendant of itself, or a label, is not considered covered', () => {
 			let els = setup('<a id="a" href="/1"><span id="inner">1</span></a><input id="cb" type="checkbox"><label id="lbl" for="cb"></label>',
 				{ a: [10, 10, 40, 110], cb: [210, 10, 240, 40], lbl: [210, 10, 240, 40] },
@@ -242,23 +260,52 @@ describe('ElementIndexer', () => {
 			expect(els.inner).toBeDefined();
 		});
 
+		test('a checkbox whose center hits something inside its own label is not considered covered (#602)', () => {
+			// Shopee's EDS checkbox: the input is display: none, and a span inside the label draws the box
+			setup('<label id="lbl"><input id="cb" type="checkbox" style="display: none"><span id="box"></span></label>',
+				{ cb: [410, 10, 440, 40], lbl: [410, 10, 440, 40], box: [410, 10, 440, 40] },
+				{ obscuredBy: { cb: 'box' } });
+			indexer.UpdateIndex();
+
+			expect(ids(search(400, 0, 460, 60))).toEqual(['cb']);
+		});
+
+		test('the same through a <label for>: a hit on something inside it is not considered covered', () => {
+			setup('<input id="cb" type="checkbox"><label id="lbl" for="cb"><span id="box"></span></label>',
+				{ cb: [410, 10, 440, 40], lbl: [405, 5, 445, 50], box: [405, 5, 445, 50] },
+				{ obscuredBy: { cb: 'box' } });
+			indexer.UpdateIndex();
+
+			expect(ids(search(400, 0, 460, 60))).toEqual(['cb']);
+		});
+
+		test('a checkbox whose center hits something inside another element\'s label is still considered covered', () => {
+			setup('<input id="cb" type="checkbox"><label id="other"><span id="box"></span></label>',
+				{ cb: [410, 10, 440, 40], other: [405, 5, 445, 50], box: [405, 5, 445, 50] },
+				{ obscuredBy: { cb: 'box' } });
+			indexer.UpdateIndex();
+
+			expect(ids(search(400, 0, 460, 60))).toEqual([]);
+		});
+
 		test('a non-Rect argument yields an empty collection', () => {
 			setup(html, rects);
 
 			expect(indexer.Search(undefined).All).toEqual([]);
 		});
 
-		test('the container is sent behind the page while searching and restored after', () => {
+		test('the container is sent behind the page while searching and gets its own z-index back after (#527)', () => {
 			let els = setup(html, rects);
 			indexer.UpdateIndex();
 			let container = document.querySelector('DIV.SnapLinksContainer');
+			container.style.zIndex = '999999';
 			let seen;
 			document.elementFromPoint.mockImplementation(() => { seen = container.style.zIndex; return els.mid; });
 
 			search(400, 0, 500, 200);
 
 			expect(seen).toBe('-999999');
-			expect(container.style.zIndex).toBe('');
+			expect(container.style.zIndex).toBe('999999');
 		});
 	});
 

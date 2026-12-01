@@ -1,6 +1,10 @@
 Unreleased
 ==========
-* 3.2.0 Behavior of using a single queue (#599, #534) now gated behind "Use a single queue for opening links" (Advanced) option, deafults to 3.1.6 behavior.
+* Settings load and save when Firefox sync storage is turned off (webextensions.storage.sync.enabled=false): Snap Links uses local storage instead (#422)
+* Options: the storage drop-down is now a checkbox, "Use local storage for preferences" (Advanced)
+* 3.2.0 Behavior of using a single queue (#599, #534) now gated behind "Use a single queue for opening links" (Advanced) option, defaults to 3.1.15 behavior.
+* Fixed: when Shift+left click activates Snap Links, a Shift+click extends the text selection again (#361)
+* Options: colors for the selection rectangle and the selected items, with "Default colors" and "Use legacy colors" (#603). New defaults with more contrast: a darker green 3px rectangle, red outlines around the selected items, and a dark counter
 
 v3.2.1 / 2026-11-24
 ===================

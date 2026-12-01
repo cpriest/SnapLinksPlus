@@ -66,6 +66,10 @@
 		SELECT:enabled:hover, BUTTON:enabled:hover { background-color: var(--control-hover); }
 		INPUT[type=text], TEXTAREA { padding: 3px 6px; background: var(--field); border: 1px solid var(--field-line); }
 		INPUT[type=checkbox] { accent-color: var(--accent); }
+		INPUT[type=color] { width: 36px; height: 22px; margin: 0px 4px 0px 0px; padding: 1px 2px; vertical-align: middle; cursor: pointer;
+			background-color: var(--control); border: 1px solid var(--control-line); border-radius: 4px; }
+		DIV.colors { align-items: center; }
+		DIV.colors BUTTON { margin: 6px 0px 8px; }
 		:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 		LABEL { display: block; margin: 6px 4px 8px 0px; }
 		INPUT[type=checkbox] { margin: 0px 4px 0px 0px; vertical-align: -2px; }
@@ -201,6 +205,19 @@
 	</label>
 </div>
 
+<div class="flex-list colors">
+	<label title="The color of the dashed rectangle drawn while selecting.">
+		<input id="SelectionRectColor" type="color"> Selection rectangle color
+	</label>
+
+	<label title="The color of the outline drawn around each selected item.">
+		<input id="HighlightColor" type="color"> Selected items color
+	</label>
+
+	<button id="ResetColors" type="button" title="Put the default colors back.">Default colors</button>
+	<button id="LegacyColors" type="button" title="Put back the colors of Snap Links 3.2.1 and earlier: a light green rectangle and light green outlines.">Use legacy colors</button>
+</div>
+
 <label title="Snap Links does nothing on pages that match one of these lines:
   &bull;  example.com matches the site and its subdomains
   &bull;  example.com/forum matches only pages whose path starts with /forum
@@ -243,10 +260,10 @@
 		Delay between clicks on elements: <input type="text" size="2" id="ClickDelayMS"> ms
 	</label>
 
-	<select id="StorageAPI" title="Syncronize your settings across all Firefox browsers or use Local Storage?">
-		<option value="sync">Sync storage</option>
-		<option value="local">Local storage</option>
-	</select>
+	<label title="Keep the settings on this computer only.
+&bull;  When off, the browser syncs them to your other computers that use the same account.">
+		<input id="StorageAPI" type="checkbox" data-checked="local" data-unchecked="sync"> Use local storage for preferences
+	</label>
 
 	<details id="UI_DevOptions_Section">
 		<summary>Developer Options</summary>
