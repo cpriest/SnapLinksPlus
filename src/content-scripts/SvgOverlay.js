@@ -108,12 +108,12 @@ class SvgOverlayMgr {
 	/**
 	 * Called to highlight document elements using the SvgOverlay layer
 	 *
-	 * @param {CategorizedCollection|Element[]} Elements    A collection of elements which represent the current set of elements to be highlighted
+	 * @param {CategorizedCollection|Element[]} Elements    The elements to highlight; of a collection, ActOn (all of them with LegacyElementTargeting)
 	 *
 	 * @returns {SvgOverlayMgr}
 	 */
 	Highlight(Elements) {
-		let tElems       = Array.isArray(Elements) ? Elements : Elements.All || [],
+		let tElems       = Array.isArray(Elements) ? Elements : (Prefs.LegacyElementTargeting ? Elements.All : Elements.ActOn) || [],
 			tPrevElems   = this.HighlightedElements,
 			tUnhighlight = tPrevElems.filter(
 				(elem) => { return !tElems.includes(elem); },

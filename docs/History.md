@@ -5,6 +5,7 @@ Unreleased
 * 3.2.0 Behavior of using a single queue (#599, #534) now gated behind "Use a single queue for opening links" (Advanced) option, defaults to 3.1.15 behavior.
 * Fixed: when Shift+left click activates Snap Links, a Shift+click extends the text selection again (#361)
 * Options: colors for the selection rectangle and the selected items, with "Default colors" and "Use legacy colors" (#603). New defaults with more contrast: a darker green 3px rectangle, red outlines around the selected items, and a dark counter
+* Selection prefers links: buttons are clicked only when the selection holds nothing else, and page controls (menus, Like, Save), icon-only links next to text links and links to "#" are left out (#282, #613). "Use legacy element targeting rules" (Advanced) brings back the old rules
 
 v3.2.1 / 2026-11-24
 ===================

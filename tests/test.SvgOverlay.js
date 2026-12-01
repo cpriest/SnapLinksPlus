@@ -88,6 +88,34 @@ describe('Highlight', () => {
 		expect(container.querySelector('rect.ActOn').getAttribute('style')).toBe('fill: #ff8800; stroke: #ff8800; fill-opacity: .10; stroke-width: 1px;');
 	});
 
+	test('highlights only what the action acts upon: the links, not the buttons beside them (#282)', () => {
+		let more = document.body.appendChild(Object.assign(document.createElement('button'), { textContent: 'Save' }));
+		place(more, [300, 0, 320, 40]);
+
+		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, more]));
+
+		expect(rects()).toEqual([[10, 10, 100, 20]]);
+	});
+
+	test('highlights one link to each page', () => {
+		let again = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a' }));
+		place(again, [300, 0, 320, 40]);
+
+		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, again, els.c]));
+
+		expect(rects()).toEqual([[10, 10, 100, 20], [0, 200, 50, 20]]);
+	});
+
+	test('with LegacyElementTargeting, highlights every selected element, as in 3.2.1 and earlier', () => {
+		run('Prefs = { ...DefaultPrefs, LegacyElementTargeting: true }');
+		let again = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a' }));
+		place(again, [300, 0, 320, 40]);
+
+		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, again, els.c]));
+
+		expect(rects()).toHaveLength(3);
+	});
+
 	test('removes the highlight of elements that are no longer selected, and keeps the others', () => {
 		select('a', 'b');
 		select('b');
