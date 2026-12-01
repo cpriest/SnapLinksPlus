@@ -76,8 +76,29 @@ class Options {
 				devModeElem.addEventListener('change', UpdateCheckboxState);
 				UpdateCheckboxState();
 			})
+			.then(() => this.SetupResetColors())
 			.then(() => this.SetupBookmarkPermission())
 			.then(() => this.SetupSitesPermission());
+	}
+
+	/**
+	 * "Default colors" puts the current default colors back; "Use legacy colors" puts back the colors of 3.2.1 and earlier.
+	 * Each fills the color pickers and fires their input event, so the binding saves them as if picked by hand.
+	 */
+	SetupResetColors() {
+		let setColors = colors => {
+			for(let [key, color] of Object.entries(colors)) {
+				let node   = document.getElementById(key);
+				node.value = color;
+				node.dispatchEvent(new Event('input'));
+			}
+		};
+
+		$('#ResetColors')[0]?.addEventListener('click', () => setColors({
+			SelectionRectColor: this.prefs.Defaults.SelectionRectColor,
+			HighlightColor:     this.prefs.Defaults.HighlightColor,
+		}));
+		$('#LegacyColors')[0]?.addEventListener('click', () => setColors({ SelectionRectColor: '#00c800', HighlightColor: '#00ff00' }));
 	}
 
 	/**
@@ -191,6 +212,7 @@ class Options {
 		switch(node.type) {
 			case 'text':
 			case 'password':
+			case 'color':
 				return this.UI_TYPE_TEXT_FIELD;
 			case 'checkbox':
 				return this.UI_TYPE_CHECKBOX;

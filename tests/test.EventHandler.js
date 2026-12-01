@@ -185,7 +185,8 @@ describe('during the drag', () => {
 			expect(rect.style.outline).toMatch(/dashed/);
 			expect(getComputedStyle(rect.firstElementChild).position).toBe('absolute');
 			expect(getComputedStyle(container().querySelector('svg')).position).toBe('absolute');
-			expect(container().querySelector('rect.ActOn').style.cssText).toBe(run('Prefs.HighlightStyles_ActOnElements'));
+			expect(container().querySelector('rect.ActOn').style.cssText)
+				.toBe(run('`fill: ${Prefs.HighlightColor}; stroke: ${Prefs.HighlightColor}; ${Prefs.HighlightStyles_ActOnElements}`'));
 		} finally {
 			setAttribute.mockRestore();
 		}
