@@ -411,3 +411,38 @@ describe('links that show nothing (icons)', () => {
 		expect(ElementsOf(make(build(vote(1))).Links)).toEqual(['up1', 'story1']);
 	});
 });
+
+describe('LegacyElementTargeting: the rules of 3.2.1 and earlier', () => {
+	beforeEach(() => run('Prefs = { DevMode: false, DisableFontWeightFiltering: true, LegacyElementTargeting: true }'));
+
+	test('the category with the most elements wins, clickable elements included (#282)', () => {
+		let c = make(build('<a id="a" href="http://x/">x</a><button id="b1">Share</button><button id="b2">Hide</button>'));
+
+		expect(c.GreatestType).toBe('Clickable');
+		expect(ElementsOf(c.Greatest)).toEqual(['b1', 'b2']);
+	});
+
+	test('controls of the page itself are selected (menus, toggles, icon buttons)', () => {
+		let c = make(build('<button id="menu" aria-haspopup="menu">More</button><button id="like" aria-pressed="false">17</button><button id="icon">⋮</button>'));
+
+		expect(ElementsOf(c.Clickable)).toEqual(['menu', 'like', 'icon']);
+	});
+
+	test('links that show only an icon are kept next to links that show text', () => {
+		let c = make(build('<a id="up" href="http://x/vote?id=1"></a><a id="title" href="http://x/story">Story</a>'));
+
+		expect(ElementsOf(c.Links)).toEqual(['up', 'title']);
+	});
+
+	test('a link to the same page with an empty # is a link', () => {
+		let c = make(build('<a id="a" href="#">x</a>'));
+
+		expect(ElementsOf(c.Links)).toEqual(['a']);
+	});
+
+	test('a button with another role (tab) is still a clickable button', () => {
+		let c = make(build('<button id="b" role="tab">Videos</button>'));
+
+		expect(ElementsOf(c.Clickable)).toEqual(['b']);
+	});
+});

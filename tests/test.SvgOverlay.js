@@ -106,6 +106,16 @@ describe('Highlight', () => {
 		expect(rects()).toEqual([[10, 10, 100, 20], [0, 200, 50, 20]]);
 	});
 
+	test('with LegacyElementTargeting, highlights every selected element, as in 3.2.1 and earlier', () => {
+		run('Prefs = { ...DefaultPrefs, LegacyElementTargeting: true }');
+		let again = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a' }));
+		place(again, [300, 0, 320, 40]);
+
+		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, again, els.c]));
+
+		expect(rects()).toHaveLength(3);
+	});
+
 	test('removes the highlight of elements that are no longer selected, and keeps the others', () => {
 		select('a', 'b');
 		select('b');

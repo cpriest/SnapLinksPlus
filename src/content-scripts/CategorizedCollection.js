@@ -88,6 +88,7 @@ class CategorizedCollection {
 		this.RadioButtons      = [];
 		this.Unknown           = [];
 		this.TextCache         = new Map();
+		this.Legacy            = Prefs.LegacyElementTargeting;	// The rules of 3.2.1 and earlier: none of the #282 rules below apply
 
 		for(let elem of tElems) {
 			if(this.CategorizeByTag(elem))
@@ -98,12 +99,14 @@ class CategorizedCollection {
 			if(Prefs.DevMode)
 				this.Unknown.push(elem);
 		}
-		this.Clickable = this.Clickable.filter(elem => !this.IsPageControl(elem));
+		if(!this.Legacy) {
+			this.Clickable = this.Clickable.filter(elem => !this.IsPageControl(elem));
 
-		// Drop icon-only links (vote arrows, share icons) when the lasso holds anything that shows content
-		//noinspection JSBitwiseOperatorUsage
-		if(!(LastModifierKeys & ALT) && (this.Checkboxes.length || this.RadioButtons.length || this.Links.some(elem => this.ShowsContent(elem))))
-			this.Links = this.Links.filter(elem => this.ShowsContent(elem));
+			// Drop icon-only links (vote arrows, share icons) when the lasso holds anything that shows content
+			//noinspection JSBitwiseOperatorUsage
+			if(!(LastModifierKeys & ALT) && (this.Checkboxes.length || this.RadioButtons.length || this.Links.some(elem => this.ShowsContent(elem))))
+				this.Links = this.Links.filter(elem => this.ShowsContent(elem));
+		}
 
 		//noinspection JSBitwiseOperatorUsage
 		if(!(LastModifierKeys & ALT) && !Prefs.DisableFontWeightFiltering) {
@@ -118,7 +121,7 @@ class CategorizedCollection {
 		let GreatestCount = 0;
 
 		for(let [t, c] of this.Counts) {
-			if(t != CT_CLICKABLE && c > GreatestCount) {
+			if((this.Legacy || t != CT_CLICKABLE) && c > GreatestCount) {
 				this.GreatestType = t;
 				GreatestCount     = c;
 			}
@@ -141,7 +144,7 @@ class CategorizedCollection {
 	CategorizeByTag(elem) {
 		switch(elem.tagName) {
 			case 'A':
-				if(elem.href.length === 0 || elem.href.substr(0, 11) == 'javascript:' || this.IsScriptAnchor(elem))
+				if(elem.href.length === 0 || elem.href.substr(0, 11) == 'javascript:' || (!this.Legacy && this.IsScriptAnchor(elem)))
 					this.Clickable.push(elem);
 				else
 					this.Links.push(elem);
@@ -164,7 +167,7 @@ class CategorizedCollection {
 				break;
 			case 'BUTTON':
 				// Another role (tab, combobox) makes it another widget; role=link has no URL to open, so it is clicked
-				if(!['button', 'link'].includes((elem.getAttribute('role') || 'button').toLowerCase()))
+				if(!this.Legacy && !['button', 'link'].includes((elem.getAttribute('role') || 'button').toLowerCase()))
 					return false;
 				this.Clickable.push(elem);
 				return true;
