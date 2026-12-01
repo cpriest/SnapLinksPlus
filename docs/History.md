@@ -1,11 +1,15 @@
-Unreleased
-==========
+v3.3.0 / 2026-12-01
+===================
+* Selection prefers links over the page's own controls: buttons are clicked only when the selection holds nothing else, and menus, Like and Save buttons, icon-only links next to text links, and links to "#" are left out (#282, #613, @Nawid3333). "Use legacy element targeting rules" (Advanced) brings back the rules of 3.2.1
+* Options: colors for the selection rectangle and the selected items, with "Default colors" and "Use legacy colors" (#603, @Nawid3333). New defaults with more contrast: a darker green 3px rectangle, red outlines around the selected items, and a dark counter
+* Each selection starts to open at once again, as in 3.1.15. "Use a single queue for opening links" (Advanced) keeps the behavior of 3.2.0 (#599, #534)
 * Settings load and save when Firefox sync storage is turned off (webextensions.storage.sync.enabled=false): Snap Links uses local storage instead (#422)
 * Options: the storage drop-down is now a checkbox, "Use local storage for preferences" (Advanced)
-* 3.2.0 Behavior of using a single queue (#599, #534) now gated behind "Use a single queue for opening links" (Advanced) option, defaults to 3.1.15 behavior.
-* Fixed: when Shift+left click activates Snap Links, a Shift+click extends the text selection again (#361)
-* Options: colors for the selection rectangle and the selected items, with "Default colors" and "Use legacy colors" (#603). New defaults with more contrast: a darker green 3px rectangle, red outlines around the selected items, and a dark counter
-* Selection prefers links: buttons are clicked only when the selection holds nothing else, and page controls (menus, Like, Save), icon-only links next to text links and links to "#" are left out (#282, #613). "Use legacy element targeting rules" (Advanced) brings back the old rules
+* Fixed: on pages whose security policy blocks inline styles, Firefox drew no selection rectangle (#527, #466, #610, @Nawid3333)
+* Fixed: checkboxes whose input is hidden inside their label were not selected (#602, #537, #619, @Nawid3333)
+* Fixed: checkboxes styled with pointer-events: none were not selected (#552, #598, @draarivpatel-ui)
+* Fixed: when Shift+left click activates Snap Links, a Shift+click extends the text selection again (#361, #615, @hanming5)
+* Fixed: an error on each scroll of a scrollable part of a page after a selection (#607, @Nawid3333)
 
 v3.2.1 / 2026-11-24
 ===================

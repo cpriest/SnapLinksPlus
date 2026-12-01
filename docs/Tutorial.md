@@ -50,7 +50,10 @@ and other "clickable" elements.
 
 # Behaviors
 ## Greatest of Types
-!> You can highlight multiple types of elements at the same time but SnapLinks will only act upon one group at a time. It will act upon the group with greatest number of elements.
+!> You can highlight multiple types of elements at the same time but SnapLinks will only act upon one group at a time. It will act upon the group with greatest number of elements.<br>
+Buttons and other clickable elements are used only when the selection holds no links, checkboxes or radio buttons.<br>
+Buttons of the page itself (menus, Like, Save) and links that show only an icon next to links that show text are left out.<br>
+To get the rules of 3.2.1 and earlier, turn on "Use legacy element targeting rules" in the Advanced options.
 
 
 ## Greatest Font Size
