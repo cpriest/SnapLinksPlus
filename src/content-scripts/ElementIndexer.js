@@ -122,7 +122,7 @@ class RectMapper {
 
 	/**
 	 * Gets the computed font score for the given element, caching the results
-	 *        Takes into account fontSize and bold
+	 *        Takes into account fontSize and bold, and the headings inside the element (a search result's title)
 	 *
 	 * @param {Element} elem    The element to retrieve the computed fontSize of
 	 *
@@ -139,6 +139,14 @@ class RectMapper {
 			};
 			CachedStyle.fontScore = (parseFloat(CachedStyle.fontSize) * 100) + (CachedStyle.fontWeight / 10);
 			// console.log(elem.textContent, CachedStyle.fontSize, CachedStyle.fontWeight, CachedStyle.fontScore);								// #DevCode
+
+			// A link whose title is a heading inside it scores as that heading, not as its own smaller text (#526);
+			// not a hidden heading (no box) or one for screen readers only (a 1px box)
+			for(let heading of elem.querySelectorAll('h1, h2, h3, h4, h5, h6, [role="heading"]')) {
+				if(Array.from(heading.getClientRects()).some(r => r.width > 1 && r.height > 1))
+					CachedStyle.fontScore = Math.max(CachedStyle.fontScore, this.GetFontScore(heading));
+			}
+
 			this.StyleCache.set(elem, CachedStyle);
 		}
 		return CachedStyle.fontScore;

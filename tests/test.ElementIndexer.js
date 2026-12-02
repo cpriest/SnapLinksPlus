@@ -133,6 +133,32 @@ describe('RectMapper', () => {
 
 			expect(mapper.GetFontScore(a)).toBeLessThan(mapper.GetFontScore(b));
 		});
+
+		test.each([
+			['an H3', '<h3 id="h" style="font-size: 20px; font-weight: 400">Title</h3>'],
+			['a role="heading" element', '<div id="h" role="heading" style="font-size: 20px; font-weight: 400">Title</div>'],
+		])('a link scores as high as %s inside it, the title of a search result (#526)', (_label, heading) => {
+			let { a, h } = build(`<a id="a" href="/" style="font-size: 13px; font-weight: 400">${heading}<cite>example.com</cite></a>`);
+			place(h, [0, 0, 24, 60]);
+
+			expect(mapper.GetFontScore(a)).toBe(20 * 100 + 40);
+		});
+
+		test.each([
+			['hidden (no box)', []],
+			['screen reader text (a 1px box)', [[0, 0, 1, 1]]],
+		])('a heading inside a link that is %s does not count', (_label, rects) => {
+			let { a, h } = build('<a id="a" href="/" style="font-size: 14px; font-weight: 400"><h1 id="h" style="font-size: 32px">Site</h1><img></a>');
+			place(h, ...rects);
+
+			expect(mapper.GetFontScore(a)).toBe(14 * 100 + 40);
+		});
+
+		test('larger text that is not a heading, eg: an icon font ligature, does not raise a link\'s score', () => {
+			let { a } = build('<a id="a" href="/" style="font-size: 13px; font-weight: 400"><span style="font-size: 24px">share</span></a>');
+
+			expect(mapper.GetFontScore(a)).toBe(13 * 100 + 40);
+		});
 	});
 
 	test.each(['DocSizeChanged', 'ElementPositionsChanged'])('the font cache is discarded on %s', (channel) => {
