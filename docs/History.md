@@ -1,6 +1,7 @@
 Unreleased
 ==========
 * Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
+* Fixed: links opened from a tab in a tab group open in that group, as a middle-clicked link does. Tabs opened at the end of the tab bar stay out of the group (#528)
 
 v3.3.0 / 2026-12-01
 ===================

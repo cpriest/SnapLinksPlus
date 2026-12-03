@@ -216,6 +216,59 @@ describe('OpenUrlsInTabs tab properties', () => {
 	});
 });
 
+describe('OpenUrlsInTabs and tab groups (#528)', () => {
+	const open    = (urls) => run('OpenUrlsInTabs')(urls);
+	const grouped = () => strip.api.group.mock.calls.map(([props]) => props);
+
+	beforeEach(() => {
+		strip.tabs.forEach(t => t.groupId = -1);
+		strip.tabs[1].groupId = 5;
+		strip.api.group = jest.fn(async () => 5);
+	});
+
+	test('tabs opened next to a tab in a group join its group, as a middle-clicked link\'s tab does', async () => {
+		await open(['u1', 'u2']);
+
+		expect(grouped()).toEqual([{ groupId: 5, tabIds: 100 }, { groupId: 5, tabIds: 101 }]);
+	});
+
+	test('the same with TABS_OPEN_RIGHT', async () => {
+		setPrefs({ OpenTabs: run('TABS_OPEN_RIGHT') });
+
+		await open(['u1']);
+
+		expect(grouped()).toEqual([{ groupId: 5, tabIds: 100 }]);
+	});
+
+	test('tabs opened at the end of the tab bar (TABS_OPEN_END) stay out of the group', async () => {
+		setPrefs({ OpenTabs: run('TABS_OPEN_END') });
+
+		await open(['u1']);
+
+		expect(grouped()).toEqual([]);
+	});
+
+	test('a tab that is in no group, or a browser without tab groups, groups nothing', async () => {
+		strip.tabs[1].groupId = -1;
+		await open(['u1']);
+		delete strip.tabs[1].groupId;
+		await open(['u2']);
+
+		expect(grouped()).toEqual([]);
+	});
+
+	test('a tab that cannot join the group stays open, and the rest still open', async () => {
+		strip.api.group.mockRejectedValueOnce(new Error('No group with id: 5'));
+		let error = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+		await open(['u1', 'u2']);
+
+		error.mockRestore();
+		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u2', '#3']);
+		expect(grouped()).toHaveLength(2);
+	});
+});
+
 describe('message handling', () => {
 	const send = (msg) => run('onMessage')(msg, {}, () => {});
 
