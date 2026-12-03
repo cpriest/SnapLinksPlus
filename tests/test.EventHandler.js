@@ -340,6 +340,20 @@ describe('finishing the drag', () => {
 		expect(sent()).toEqual([]);	// The new lasso holds no links, the old one's are not opened
 	});
 
+	test('the same with mouse button 4 or 5 activating', async () => {
+		for(let [buttons, button] of [[8, 3], [16, 4]]) {
+			cleanup();
+			cleanup = trackListeners();
+			await load({ sync: { ActivateMouseButton: buttons } });
+
+			down(50, 50, { buttons, button });
+			move(450, 200, { buttons });
+			down(700, 700, { buttons, button });
+			expect([button, jest.getTimerCount()]).toEqual([button, 1]);
+			up(700, 700, { button });
+		}
+	});
+
 	test('the lasso goes on while the activation button is held, also with another button pressed', () => {
 		down(50, 50);
 		move(400, 180);

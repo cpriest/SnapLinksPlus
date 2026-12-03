@@ -100,7 +100,7 @@ class EventHandler {
 		e = AddModsToEvent(e);
 
 		// A press during a drag whose activation button was not held before it: we missed the release, see onMouseMove() (#184)
-		let pressed = [LMB, MMB, RMB][e.button] ?? 0;
+		let pressed = [LMB, MMB, RMB, 8, 16][e.button] ?? 0;	// MouseEvent.button as a MouseEvent.buttons bit, 8 and 16 are buttons 4 and 5
 		if(this.Dragging && !(e.buttons & ~pressed & Prefs.ActivateMouseButton))
 			this.EndDrag(e);
 
