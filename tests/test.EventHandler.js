@@ -306,6 +306,75 @@ describe('finishing the drag', () => {
 	});
 });
 
+describe('middle button release (middlemouse.paste) (#421)', () => {
+	const middle  = { buttons: 4, button: 1 };
+	const auxclick = () => mouse('auxclick', { button: 1 });
+
+	/** @param {object} sync    Activation prefs */
+	async function reload(sync) {
+		cleanup();
+		cleanup = trackListeners();
+		await load({ sync });
+	}
+
+	beforeEach(() => reload({ ActivateMouseButton: 4 }));
+
+	test('a middle-button lasso\'s release is canceled, and so is its auxclick: neither pastes into the focused text box', () => {
+		down(50, 50, middle);
+		move(450, 200, middle);
+		let release = up(450, 200, { button: 1 });
+
+		expect(sent()).toHaveLength(1);
+		expect(release.defaultPrevented).toBe(true);
+		expect(auxclick().defaultPrevented).toBe(true);
+	});
+
+	test('the next right-click after a middle-button lasso shows its context menu: only a right-button release is followed by one', () => {
+		down(50, 50, middle);
+		move(450, 200, middle);
+		up(450, 200, { button: 1 });
+		jest.advanceTimersByTime(1);
+
+		expect(mouse('contextmenu').defaultPrevented).toBe(false);
+	});
+
+	test('the same after a left-button lasso', async () => {
+		await reload({ ActivateMouseButton: LMB });
+		down(50, 50, { buttons: LMB, button: 0 });
+		move(450, 200, { buttons: LMB });
+		up(450, 200, { button: 0 });
+
+		expect(sent()).toHaveLength(1);
+		expect(mouse('contextmenu').defaultPrevented).toBe(false);
+	});
+
+	test('only that release: a later middle click is left alone', () => {
+		down(50, 50, middle);
+		move(450, 200, middle);
+		up(450, 200, { button: 1 });
+		jest.advanceTimersByTime(1);
+
+		expect(auxclick().defaultPrevented).toBe(false);
+	});
+
+	test('a middle press that does not become a lasso is a normal middle click', () => {
+		down(50, 50, middle);
+		move(52, 52, middle);
+
+		expect(up(52, 52, { button: 1 }).defaultPrevented).toBe(false);
+		expect(auxclick().defaultPrevented).toBe(false);
+	});
+
+	test('a right-button lasso\'s release is left as it was', async () => {
+		await reload({ ActivateMouseButton: RMB });
+		down(50, 50);
+		move(450, 200);
+
+		expect(up(450, 200).defaultPrevented).toBe(false);
+		expect(auxclick().defaultPrevented).toBe(false);
+	});
+});
+
 describe('Shift+click when Shift+left button activates (#361)', () => {
 	const shift = { buttons: LMB, button: 0, shiftKey: true };
 	/** [anchorOffset, focusOffset, selected text] */
