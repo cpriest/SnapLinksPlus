@@ -317,6 +317,17 @@ describe('finishing the drag', () => {
 		expect(sent()).toEqual([]);
 	});
 
+	test('the same when the next press comes without a move in between (#184)', () => {
+		down(50, 50);
+		move(450, 200);
+
+		down(450, 200, { buttons: LMB, button: 0 });
+		expect(container()).toBeNull();
+
+		up(450, 200);
+		expect(sent()).toEqual([]);
+	});
+
 	test('the lasso goes on while the activation button is held, also with another button pressed', () => {
 		down(50, 50);
 		move(450, 200, { buttons: RMB | LMB });

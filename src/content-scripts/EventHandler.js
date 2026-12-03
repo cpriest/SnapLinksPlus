@@ -99,6 +99,10 @@ class EventHandler {
 		this.SetContextMenuShown(false);
 		e = AddModsToEvent(e);
 
+		// A release we did not see, see onMouseMove(), followed by a press without a move in between
+		if(this.Dragging && !(e.buttons & Prefs.ActivateMouseButton))
+			this.EndDrag(e);
+
 		if(Prefs.DevMode) {
 			if(e.mods == CTRL + ALT && e.buttons == RMB) {
 				this.StopNextContextMenu();
@@ -357,7 +361,8 @@ class EventHandler {
 				if(!(e.mods & SHIFT && e.key == 'Escape'))
 					pub(DragCompleted, { SelectedElements: [], e: e });
 				break;
-			case 'mousemove':	// A release we did not see, see onMouseMove(): cancel, as Escape does
+			case 'mousedown':	// A release we did not see, see onMouseMove(): cancel, as Escape does
+			case 'mousemove':
 				pub(DragCompleted, { SelectedElements: [], e: e });
 				break;
 		}
