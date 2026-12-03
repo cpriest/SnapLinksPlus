@@ -304,6 +304,26 @@ describe('finishing the drag', () => {
 
 		expect(sent()).toEqual([]);
 	});
+
+	test('a release the page never saw (another add-on stopped the mouseup) cancels the lasso at the next move, and the next click does nothing (#184)', () => {
+		down(50, 50);
+		move(450, 200);
+
+		move(460, 210, { buttons: 0 });
+		expect(container()).toBeNull();
+
+		down(460, 210, { buttons: LMB, button: 0 });
+		up(460, 210);
+		expect(sent()).toEqual([]);
+	});
+
+	test('the lasso goes on while the activation button is held, also with another button pressed', () => {
+		down(50, 50);
+		move(450, 200, { buttons: RMB | LMB });
+		up(450, 200);
+
+		expect(sent()).toHaveLength(1);
+	});
 });
 
 describe('Shift+click when Shift+left button activates (#361)', () => {

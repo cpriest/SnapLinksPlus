@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>A release that Snap Links never sees, as with Mile Wide Back (#184)</title>
+	<style>
+		body { font: 14px sans-serif; margin: 20px 20px 20px 90px; background: #fafafa; }
+		#strip { position: fixed; top: 0; bottom: 0; left: 0; width: 60px; background: #ccc; }
+		a { display: block; padding: 6px 0; }
+	</style>
+</head>
+<body>
+<div id="strip"></div>
+<p>Mile Wide Back turns a click at the left edge of the screen into Back/Forward, and its page script stops that
+	click's release (mouseup) before Snap Links gets it. The gray strip on the left does the same.</p>
+<p>Press the right button inside the gray strip, release it there, then move the mouse over the links without
+	pressing a button, and left-click on empty space. Expected: no lasso follows the mouse and nothing opens.
+	Before the fix: a lasso followed the mouse and the click opened the links in it.</p>
+<a href="https://example.com/1">Link 1</a>
+<a href="https://example.com/2">Link 2</a>
+<a href="https://example.com/3">Link 3</a>
+<script>
+	for(let type of ['mouseup', 'contextmenu']) {
+		addEventListener(type, e => {
+			if(e.clientX < 60) {
+				e.preventDefault();
+				e.stopPropagation();
+			}
+		}, true);
+	}
+</script>
+</body>
+</html>

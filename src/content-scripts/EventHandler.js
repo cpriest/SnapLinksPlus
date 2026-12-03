@@ -147,6 +147,10 @@ class EventHandler {
 	onMouseMove(e) {
 		this.LastMouseEvent = AddModsToEvent(e);
 		LastModifierKeys    = e.mods;
+
+		// The button was released but the mouseup never reached us, eg: another add-on stopped it (#184)
+		if(!(e.buttons & Prefs.ActivateMouseButton))
+			this.EndDrag(e);
 	}
 
 	/**
@@ -352,6 +356,9 @@ class EventHandler {
 			case 'keydown':
 				if(!(e.mods & SHIFT && e.key == 'Escape'))
 					pub(DragCompleted, { SelectedElements: [], e: e });
+				break;
+			case 'mousemove':	// A release we did not see, see onMouseMove(): cancel, as Escape does
+				pub(DragCompleted, { SelectedElements: [], e: e });
 				break;
 		}
 
