@@ -329,6 +329,25 @@ describe('middle button release (middlemouse.paste) (#421)', () => {
 		expect(auxclick().defaultPrevented).toBe(true);
 	});
 
+	test('the next right-click after a middle-button lasso shows its context menu: only a right-button release is followed by one', () => {
+		down(50, 50, middle);
+		move(450, 200, middle);
+		up(450, 200, { button: 1 });
+		jest.advanceTimersByTime(1);
+
+		expect(mouse('contextmenu').defaultPrevented).toBe(false);
+	});
+
+	test('the same after a left-button lasso', async () => {
+		await reload({ ActivateMouseButton: LMB });
+		down(50, 50, { buttons: LMB, button: 0 });
+		move(450, 200, { buttons: LMB });
+		up(450, 200, { button: 0 });
+
+		expect(sent()).toHaveLength(1);
+		expect(mouse('contextmenu').defaultPrevented).toBe(false);
+	});
+
 	test('only that release: a later middle click is left alone', () => {
 		down(50, 50, middle);
 		move(450, 200, middle);

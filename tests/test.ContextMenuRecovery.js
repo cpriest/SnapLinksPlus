@@ -45,6 +45,9 @@ function createEventHandlerTestHarness({
 		console,
 		Prefs:          { ...preferences },
 		SHIFT:          SHIFT_MODIFIER,
+		LMB:            LEFT_MOUSE_BUTTON,
+		RMB:            RIGHT_MOUSE_BUTTON,
+		MMB:            4,
 		AddModsToEvent: e => {
 			e.mods = (e.ctrlKey ? CTRL_MODIFIER : NO_MODIFIERS) +
 				(e.altKey ? ALT_MODIFIER : NO_MODIFIERS) +
