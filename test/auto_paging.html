@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Links that a page loads during the lasso, as auto-paging pages do (#141)</title>
+	<style>
+		body { font: 14px sans-serif; margin: 20px; background: #fafafa; }
+		#list a { display: block; padding: 6px 0; }
+		#status { position: fixed; top: 0; right: 0; padding: 6px 10px; background: #333; color: #fff; }
+	</style>
+</head>
+<body>
+<p>Like an endless search result or news feed, this page adds 10 more links whenever it is scrolled near its bottom.</p>
+<p>Lasso from the first link and keep dragging below the bottom of the window: the page scrolls and loads more links.
+	Expected: the links that arrive inside the lasso are highlighted and counted too, and all of them open.
+	Before the fix: only the links that were there when the lasso started.</p>
+<div id="status"></div>
+<div id="list"></div>
+<script>
+	let n = 0;
+	const list = document.getElementById('list'), status = document.getElementById('status');
+
+	function more() {
+		for(let i = 0; i < 10; i++) {
+			let a = document.createElement('a');
+			a.href = `https://example.com/result/${++n}`;
+			a.textContent = `Result ${n}`;
+			list.appendChild(a);
+		}
+		status.textContent = `${n} links loaded`;
+	}
+
+	while(document.documentElement.scrollHeight < innerHeight + 200)
+		more();
+	addEventListener('scroll', () => {
+		if(n < 200 && scrollY + innerHeight > document.documentElement.scrollHeight - 100)
+			more();
+	});
+</script>
+</body>
+</html>
