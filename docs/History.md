@@ -1,6 +1,7 @@
 Unreleased
 ==========
 * Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
+* Fixed: with the middle mouse button selecting and middle-click paste on (Linux, or middlemouse.paste in Firefox), a selection also pasted into the focused text box, eg: a chat. A middle-button selection now opens the links only (#421)
 
 v3.3.0 / 2026-12-01
 ===================

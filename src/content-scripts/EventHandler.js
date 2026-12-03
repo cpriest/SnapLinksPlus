@@ -335,6 +335,8 @@ class EventHandler {
 			case 'mouseup':
 				if(this.CurrentSelection.IsLargeEnoughToActivate()) {
 					this.StopNextContextMenu();
+					if(e.button == 1)
+						this.StopMiddleClick(e);
 					pub(DragCompleted, { SelectedElements: this.SelectedElements, e: e });
 
 					/**
@@ -415,6 +417,20 @@ class EventHandler {
 	 */
 	StopNextContextMenu() {
 		window.addEventListener('contextmenu', this.onStopContextMenu, true);
+	}
+
+	/**
+	 * Cancels a middle-button lasso's release and the auxclick that follows it, so neither pastes into the focused text box
+	 * (middlemouse.paste) nor opens the link under the mouse a second time (#421)
+	 *
+	 * @param {MouseEvent} e    The release
+	 */
+	StopMiddleClick(e) {
+		let stop = (auxclick) => auxclick.preventDefault();
+
+		e.preventDefault();
+		window.addEventListener('auxclick', stop, true);
+		setTimeout(() => window.removeEventListener('auxclick', stop, true));	// The auxclick comes in the same task as the release
 	}
 
 	FirstInit() {
