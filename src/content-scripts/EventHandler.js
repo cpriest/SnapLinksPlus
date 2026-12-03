@@ -99,8 +99,9 @@ class EventHandler {
 		this.SetContextMenuShown(false);
 		e = AddModsToEvent(e);
 
-		// A release we did not see, see onMouseMove(), followed by a press without a move in between
-		if(this.Dragging && !(e.buttons & Prefs.ActivateMouseButton))
+		// A press during a drag whose activation button was not held before it: we missed the release, see onMouseMove() (#184)
+		let pressed = [LMB, MMB, RMB][e.button] ?? 0;
+		if(this.Dragging && !(e.buttons & ~pressed & Prefs.ActivateMouseButton))
 			this.EndDrag(e);
 
 		if(Prefs.DevMode) {

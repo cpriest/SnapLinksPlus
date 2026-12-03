@@ -1,7 +1,7 @@
 Unreleased
 ==========
 * Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
-* Fixed: when another add-on or the page kept the mouse button's release from Snap Links, eg: Mile Wide Back's click on the window's edge, the selection stayed on the mouse and the next click opened its links. It is now canceled at the next mouse move or press with the button up (#184)
+* Fixed: when another add-on or the page kept the mouse button's release from Snap Links, eg: Mile Wide Back's click on the window's edge, the selection stayed on the mouse and the next click opened its links. It is now canceled at the next mouse move or click (#184)
 
 v3.3.0 / 2026-12-01
 ===================
