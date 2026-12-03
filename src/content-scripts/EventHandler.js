@@ -99,6 +99,11 @@ class EventHandler {
 		this.SetContextMenuShown(false);
 		e = AddModsToEvent(e);
 
+		// A press during a drag whose activation button was not held before it: we missed the release, see onMouseMove() (#184)
+		let pressed = [LMB, MMB, RMB, 8, 16][e.button] ?? 0;	// MouseEvent.button as a MouseEvent.buttons bit, 8 and 16 are buttons 4 and 5
+		if(this.Dragging && !(e.buttons & ~pressed & Prefs.ActivateMouseButton))
+			this.EndDrag(e);
+
 		if(Prefs.DevMode) {
 			if(e.mods == CTRL + ALT && e.buttons == RMB) {
 				this.StopNextContextMenu();
@@ -147,6 +152,10 @@ class EventHandler {
 	onMouseMove(e) {
 		this.LastMouseEvent = AddModsToEvent(e);
 		LastModifierKeys    = e.mods;
+
+		// The button was released but the mouseup never reached us, eg: another add-on stopped it (#184)
+		if(!(e.buttons & Prefs.ActivateMouseButton))
+			this.EndDrag(e);
 	}
 
 	/**
@@ -352,6 +361,10 @@ class EventHandler {
 			case 'keydown':
 				if(!(e.mods & SHIFT && e.key == 'Escape'))
 					pub(DragCompleted, { SelectedElements: [], e: e });
+				break;
+			case 'mousedown':	// A release we did not see, see onMouseMove(): cancel, as Escape does
+			case 'mousemove':
+				pub(DragCompleted, { SelectedElements: [], e: e });
 				break;
 		}
 

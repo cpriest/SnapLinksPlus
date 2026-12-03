@@ -304,6 +304,65 @@ describe('finishing the drag', () => {
 
 		expect(sent()).toEqual([]);
 	});
+
+	test('a release the page never saw (another add-on stopped the mouseup) cancels the lasso at the next move, and the next click does nothing (#184)', () => {
+		down(50, 50);
+		move(450, 200);
+
+		move(460, 210, { buttons: 0 });
+		expect(container()).toBeNull();
+
+		down(460, 210, { buttons: LMB, button: 0 });
+		up(460, 210);
+		expect(sent()).toEqual([]);
+	});
+
+	test('the same when the next press comes without a move in between (#184)', () => {
+		down(50, 50);
+		move(450, 200);
+
+		down(450, 200, { buttons: LMB, button: 0 });
+		expect(container()).toBeNull();
+
+		up(450, 200);
+		expect(sent()).toEqual([]);
+	});
+
+	test('a press of the activation button again, after a lost release, starts a new lasso and stops the old one (#184)', () => {
+		down(50, 50);
+		move(450, 200);
+
+		down(700, 700);
+		expect(jest.getTimerCount()).toBe(1);	// Only the new drag's interval
+
+		move(900, 900);
+		up(900, 900);
+		expect(sent()).toEqual([]);	// The new lasso holds no links, the old one's are not opened
+	});
+
+	test('the same with mouse button 4 or 5 activating', async () => {
+		for(let [buttons, button] of [[8, 3], [16, 4]]) {
+			cleanup();
+			cleanup = trackListeners();
+			await load({ sync: { ActivateMouseButton: buttons } });
+
+			down(50, 50, { buttons, button });
+			move(450, 200, { buttons });
+			down(700, 700, { buttons, button });
+			expect([button, jest.getTimerCount()]).toEqual([button, 1]);
+			up(700, 700, { button });
+		}
+	});
+
+	test('the lasso goes on while the activation button is held, also with another button pressed', () => {
+		down(50, 50);
+		move(400, 180);
+		down(400, 180, { buttons: RMB | LMB, button: 0 });
+		move(450, 200, { buttons: RMB | LMB });
+		up(450, 200);
+
+		expect(sent()).toHaveLength(1);
+	});
 });
 
 describe('Shift+click when Shift+left button activates (#361)', () => {
@@ -378,6 +437,17 @@ describe('Shift+click when Shift+left button activates (#361)', () => {
 
 		expect(sent()).toHaveLength(1);
 		expect(sel()).toEqual([2, 2, '']);
+	});
+
+	test('a lost release of a Shift+left lasso, then a plain left click: the lasso is canceled and nothing opens (#184)', () => {
+		down(50, 50, shift);
+		move(450, 200, shift);
+
+		down(450, 200, { buttons: LMB, button: 0 });
+		up(450, 200, { button: 0 });
+
+		expect(container()).toBeNull();
+		expect(sent()).toEqual([]);
 	});
 
 	test('a press released further away than Activation_Min is not a click, even before the lasso shows', () => {
