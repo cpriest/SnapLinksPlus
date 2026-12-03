@@ -259,13 +259,14 @@ describe('OpenUrlsInTabs and tab groups (#528)', () => {
 
 	test('a tab that cannot join the group stays open, and the rest still open', async () => {
 		strip.api.group.mockRejectedValueOnce(new Error('No group with id: 5'));
-		let error = jest.spyOn(console, 'error').mockImplementation(() => {});
+		let errors = [];
+		run('(log) => { console.error = (...args) => log.push(args.join(" ")); }')(errors);
 
 		await open(['u1', 'u2']);
 
-		error.mockRestore();
 		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u2', '#3']);
 		expect(grouped()).toHaveLength(2);
+		expect(errors).toEqual(['Error while adding u1 to its tab group:  Error: No group with id: 5']);
 	});
 });
 
