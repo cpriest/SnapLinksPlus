@@ -158,13 +158,13 @@ function HandleMessage(msg, sender) {
 
 /**
  * With SkipVisitedLinks on, leaves out the urls that the browser history has visits for (#475).  Needs the optional history
- * permission: without it, or for a url whose history cannot be read, the url is kept.
+ * permission: without it (or the history API), or for a url whose history cannot be read, the url is kept.
  *
  * @param {string[]} urls
  * @return {Promise<string[]>}
  */
 async function SkipVisited(urls) {
-	if(!Prefs.SkipVisitedLinks || !await browser.permissions.contains(HISTORY_PERMISSION))
+	if(!Prefs.SkipVisitedLinks || !browser.history || !await browser.permissions.contains(HISTORY_PERMISSION))
 		return urls;
 
 	let visited = await Promise.all(urls.map(url => browser.history.getVisits({ url })

@@ -409,6 +409,15 @@ describe('skipping visited links (SkipVisitedLinks, #475)', () => {
 		expect(opened()).toEqual(['seen1', 'new1']);
 	});
 
+	test('everything opens when the history API is missing although the permission is granted, eg: granted after the background started', async () => {
+		delete browser.history;
+
+		send('OPEN_URLS_IN_TABS', ['seen1', 'new1']);
+		await settled();
+
+		expect(opened()).toEqual(['seen1', 'new1']);
+	});
+
 	test('copying and bookmarking are not affected', async () => {
 		browser.bookmarks = { create: jest.fn(async (props) => ({ id: 'f', ...props })) };
 		send('COPY_TO_CLIPBOARD', ['seen1']);

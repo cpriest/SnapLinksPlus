@@ -140,6 +140,7 @@ class Options {
 	 * pages: bookmarking as the default action (BOOKMARKS_PERMISSION), skipping visited links (HISTORY_PERMISSION, #475).
 	 * Choosing the setting asks for the permission at once; refusing puts the previous value back.  If the browser rejects the
 	 * request (eg: a select change does not count as user input), or the permission is missing later, an Allow button is shown instead.
+	 * The note follows changes made elsewhere too, eg: in about:addons.
 	 *
 	 * @param {HTMLSelectElement|HTMLInputElement} control
 	 * @param {function(): boolean}                needs         Whether the control's value needs the permission
@@ -166,6 +167,8 @@ class Options {
 				.then(update)
 				.catch(logError);
 		});
+		browser.permissions.onAdded?.addListener(update);
+		browser.permissions.onRemoved?.addListener(update);
 
 		control.addEventListener('change', () => {
 			if(!needs()) {

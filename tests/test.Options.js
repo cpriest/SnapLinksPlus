@@ -428,6 +428,24 @@ describe('history permission for skipping visited links (#475)', () => {
 		expect(el('HistoryPermission').hidden).toBe(true);
 	});
 
+	test('the note follows a permission removed or granted elsewhere while the page is open (eg: about:addons)', async () => {
+		let listeners = [], apis = { ...permissions(), onAdded: { addListener: fn => listeners.push(fn) }, onRemoved: { addListener: fn => listeners.push(fn) } };
+		granted = true;
+		await load({ SkipVisitedLinks: true }, { permissions: apis });
+		await settle();
+		expect(el('HistoryPermission').hidden).toBe(true);
+
+		granted = false;
+		listeners.forEach(fn => fn({ permissions: ['history'] }));
+		await settle();
+		expect(el('HistoryPermission').hidden).toBe(false);
+
+		granted = true;
+		listeners.forEach(fn => fn({ permissions: ['history'] }));
+		await settle();
+		expect(el('HistoryPermission').hidden).toBe(true);
+	});
+
 	test('turning it off asks for nothing', async () => {
 		granted = true;
 		await load({ SkipVisitedLinks: true }, { permissions: permissions() });
