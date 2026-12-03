@@ -33,15 +33,20 @@ beforeEach(async () => {
 afterEach(() => cleanup());
 
 describe('construction', () => {
-	test('adds a hidden container, positioned by its own inline style rather than a style node (#527)', () => {
-		expect(container().style.display).toBe('none');
-		expect(container().querySelector('.SL_SelectionRect > .SL_SelectionLabel')).not.toBeNull();
+	test('builds a hidden container, positioned by its own inline style rather than a style node (#527)', () => {
+		let el = selection.elContainer;
+		expect(el.style.display).toBe('none');
+		expect(el.querySelector('.SL_SelectionRect > .SL_SelectionLabel')).not.toBeNull();
 		expect(document.querySelector('style')).toBeNull();
-		let { position, top, left, zIndex, pointerEvents } = container().style;
+		let { position, top, left, zIndex, pointerEvents } = el.style;
 		expect({ position, top, left, zIndex, pointerEvents }).toEqual({ position: 'absolute', top: '0px', left: '0px', zIndex: '999999', pointerEvents: 'none' });
 		expect(selection.elRect.style.position).toBe('absolute');
 		expect(selection.elRect.style.outline).toMatch(/dashed/);
 		expect(label().style.position).toBe('absolute');
+	});
+
+	test('leaves the page alone: the container goes in only when the lasso shows (#355)', () => {
+		expect(container()).toBeNull();
 	});
 
 	test('announces the container so the SVG overlay can attach to it', () => {
@@ -66,7 +71,8 @@ describe('SetBottomRight', () => {
 	test('stays hidden, and reports not visible, until the drag exceeds Activation_Min', () => {
 		selection.SetOrigin(100, 200).SetBottomRight(103, 204);
 
-		expect(container().style.display).toBe('none');
+		expect(selection.elContainer.style.display).toBe('none');
+		expect(container()).toBeNull();
 		expect(published.map(p => p.visible)).toEqual([false]);
 	});
 
@@ -171,21 +177,26 @@ describe('link counter', () => {
 });
 
 describe('DOM lifecycle', () => {
-	test('DragStarted puts the container in the page', () => {
-		selection.RemoveElements();
-		expect(container()).toBeNull();
-
+	test('a press that does not become a lasso leaves the page alone, eg: a right-click in an editor (#355)', () => {
 		run('pub(DragStarted, {})');
+		selection.SetOrigin(100, 200).SetBottomRight(102, 203);
+
+		expect(container()).toBeNull();
+	});
+
+	test('the container goes into the page once the lasso is large enough to show', () => {
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 
 		expect(container()).toBe(selection.elContainer);
 	});
 
-	test('DragStarted outlines the rect in SelectionRectColor, read at each drag so a color chosen in the options needs no reload', () => {
-		run('pub(DragStarted, {})');
+	test('the rect is outlined in SelectionRectColor, read at each drag so a color chosen in the options needs no reload', () => {
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 		expect(selection.elRect.style.outlineColor).toMatch(/^(#009900|rgb\(0, 153, 0\))$/);
 
+		run('pub(DragCompleted, {})');
 		run('Prefs = { ...DefaultPrefs, SelectionRectColor: "#ff8800" }');
-		run('pub(DragStarted, {})');
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 		expect(selection.elRect.style.outlineColor).toMatch(/^(#ff8800|rgb\(255, 136, 0\))$/);
 	});
 

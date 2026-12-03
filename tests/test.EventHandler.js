@@ -280,6 +280,18 @@ describe('finishing the drag', () => {
 		expect(mouse('contextmenu').defaultPrevented).toBe(false);
 	});
 
+	test('a right-click that does not become a lasso does not touch the page, eg: an editor\'s content (#355)', () => {
+		let observer = new MutationObserver(() => {});
+		observer.observe(document.body, { childList: true, subtree: true });
+
+		down(50, 50);
+		move(52, 52);
+		up(52, 52);
+
+		expect(observer.takeRecords()).toEqual([]);
+		observer.disconnect();
+	});
+
 	test('Escape cancels, and the mouseup that follows does nothing', () => {
 		down(50, 50);
 		move(450, 200);
@@ -606,6 +618,22 @@ describe('after a selection', () => {
 		up(450, 200);
 
 		expect(selected.map(c => c.Links.map(a => a.id))).toEqual([['a', 'b']]);
+	});
+
+	test('scrolling during a press, before the lasso shows, neither searches nor throws', () => {
+		down(50, 50);
+		move(52, 52);
+
+		let errors = [], selected = [];
+		let onError = (e) => errors.push(e.error);
+		window.addEventListener('error', onError);
+		run('(log) => sub(ElementsSelected, c => log.push(c))')(selected);
+		document.body.dispatchEvent(new Event('scroll'));
+		window.removeEventListener('error', onError);
+		up(52, 52);
+
+		expect(errors).toEqual([]);
+		expect(selected).toEqual([]);
 	});
 
 	test('each drag does not add another ElementsSelected listener', () => {

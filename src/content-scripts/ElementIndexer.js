@@ -181,7 +181,8 @@ class ElementIndexer {
 			if(!this.Elements)
 				this.UpdateIndex();
 
-			this.LastDragDims = data.dims;
+			// Only a lasso that shows is searched, also on scroll below: its container is in the page only then (#355)
+			this.LastDragDims = data.visible ? data.dims : undefined;
 
 			if(data.visible)
 				pub(ElementsSelected, this.Search(this.LastDragDims));
