@@ -181,8 +181,7 @@ class ElementIndexer {
 			if(!this.Elements)
 				this.UpdateIndex();
 
-			// Only a lasso that shows is searched, also after a scroll (ElementPositionsChanged): Search() needs its container, which is in the page only then (#355)
-			this.LastDragDims = data.visible ? data.dims : undefined;
+			this.LastDragDims = data.dims;
 
 			if(data.visible)
 				pub(ElementsSelected, this.Search(this.LastDragDims));
@@ -342,9 +341,11 @@ class ElementIndexer {
 		let [clientWidth, clientHeight] = GetClientDims();
 		let elContainer                 = document.querySelector('DIV.SnapLinksContainer');
 
-		// We move our container down the zIndex for document.elementFromPoint purposes, seems to have little impact on performance
-		let zIndex               = elContainer.style.zIndex;
-		elContainer.style.zIndex = '-999999';
+		// We move our container down the zIndex for document.elementFromPoint purposes, seems to have little impact on performance.
+		// Before the lasso shows, eg: on a scroll during the press, the container is not in the page (#355)
+		let zIndex = elContainer?.style.zIndex;
+		if(elContainer)
+			elContainer.style.zIndex = '-999999';
 
 		for(let j = FirstBucket; j <= LastBucket; j++) {
 			for(let elem of this.BoundaryIndex[j]) {
@@ -401,7 +402,8 @@ class ElementIndexer {
 				NonMatches.add(elem);
 			}
 		}
-		elContainer.style.zIndex = zIndex;
+		if(elContainer)
+			elContainer.style.zIndex = zIndex;
 
 		if(rr)
 			rr.report(Matches.size);

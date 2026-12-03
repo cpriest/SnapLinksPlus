@@ -620,25 +620,32 @@ describe('after a selection', () => {
 		expect(selected.map(c => c.Links.map(a => a.id))).toEqual([['a', 'b']]);
 	});
 
-	test('scrolling during a press, before the lasso shows, neither searches nor throws, and the lasso works after it (#355)', () => {
+	test('scrolling during a press, before the lasso shows (its container is not in the page yet), does not throw (#355)', () => {
 		down(50, 50);
 		move(52, 52);
 
-		let errors = [], selected = [];
+		let errors = [];
 		let onError = (e) => errors.push(e.error);
 		window.addEventListener('error', onError);
-		run('(log) => sub(ElementsSelected, c => log.push(c))')(selected);
 		document.body.dispatchEvent(new Event('scroll'));
 		window.removeEventListener('error', onError);
+		up(52, 52);
 
 		expect(errors).toEqual([]);
-		expect(selected).toEqual([]);
+	});
+
+	test('a link that a scroll moves during the press, before the lasso shows, is selected by the lasso', () => {
+		down(50, 50);
+		move(52, 52);
+
+		place(els.c, [150, 100, 180, 200]);	// eg: a scrollable list scrolled c up into the lasso's path
+		stubHitTesting({ ...Layout, c: [150, 100, 180, 200] }, els);
+		document.body.dispatchEvent(new Event('scroll'));
 
 		move(450, 200);
 		up(450, 200);
 
-		expect(selected.at(-1).Links.map(a => a.id)).toEqual(['a', 'b']);
-		expect(sent()).toHaveLength(1);
+		expect(sent()).toEqual([{ Action: run('OPEN_URLS_IN_TABS'), tUrls: ['http://x.test/a', 'http://x.test/b', 'http://x.test/c'] }]);
 	});
 
 	test('each drag does not add another ElementsSelected listener', () => {
