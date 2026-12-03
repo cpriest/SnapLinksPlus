@@ -372,14 +372,16 @@ describe('ElementIndexer', () => {
 		});
 
 		test('DocSizeChanged forgets the element set too, so links the page added during the drag are found (#141)', () => {
-			let els   = setup(html, { a: [10, 10, 40, 110], b: [610, 10, 640, 110] });
-			let first = indexer.Elements;
+			setup(html, { a: [10, 10, 40, 110], b: [610, 10, 640, 110] });
+			let first = indexer.Elements,
+				added = Object.assign(document.createElement('a'), { id: 'c', href: '/3' });
 
-			els.a.remove();
+			document.body.append(added);
+			place(added, [910, 10, 940, 110]);
 			run('pub(DocSizeChanged, {})');
 
 			expect(indexer.Elements).not.toBe(first);
-			expect(Array.from(indexer.Elements).map(el => el.id)).toEqual(['b']);
+			expect(Array.from(indexer.Elements).map(el => el.id)).toEqual(['a', 'b', 'c']);
 		});
 	});
 });

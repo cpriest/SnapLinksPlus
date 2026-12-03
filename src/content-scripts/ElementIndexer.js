@@ -192,7 +192,8 @@ class ElementIndexer {
 			delete this._Elements;
 			delete this.LastDragDims;
 		});
-		// The page grew or shrank during the drag, eg: it loaded more results as it scrolled (#141): query it again
+		// The page grew or shrank during the drag, eg: it loaded more results as it scrolled (#141): query it again.  Links
+		// added without changing the size of the page are still missed until the next drag
 		sub(DocSizeChanged, (data) => {
 			delete this._Elements;
 		});
