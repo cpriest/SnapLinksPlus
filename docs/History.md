@@ -1,6 +1,7 @@
 Unreleased
 ==========
 * Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
+* Options: "Open only links I have not visited before" (Advanced) leaves out links to pages that are in the browser history, ie: pages that were loaded before. Snap Links asks for permission to read the browsing history when it is turned on (#475)
 
 v3.3.0 / 2026-12-01
 ===================

@@ -40,6 +40,9 @@ const BACKGROUND_TEST   = 'BackgroundTest',
 // Bookmarking needs this optional permission, the options page asks for it when bookmarking is the default action
 const BOOKMARKS_PERMISSION = { permissions: ['bookmarks'] };
 
+// Skipping visited links reads the browser history, the options page asks for this optional permission when that is turned on (#475)
+const HISTORY_PERMISSION = { permissions: ['history'] };
+
 // The content scripts act on every site.  Under Manifest V3 the user can withdraw that (about:addons > Permissions, or per site),
 // and then Snap Links does nothing on those sites.  The options page asks for it back.  (An update from the Manifest V2 version
 // keeps it: Firefox grants the origins the old version required.)
@@ -98,6 +101,7 @@ const DefaultPrefs = {
 	DisableFontWeightFiltering: false,
 
 	SmartDuplicateDetection: false,	// Treat links that lead to the same page (eg: differ only by #fragment or utm_* parameters) as duplicates
+	SkipVisitedLinks:        false,	// Open only links that are not in the browser history, needs HISTORY_PERMISSION (#475)
 
 	SetOwnershipTabID_FF: false,	// Whether or not to set tab.openerTabId in Firefox on tab creation
 

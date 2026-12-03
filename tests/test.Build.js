@@ -135,7 +135,7 @@ describe('Firefox Manifest V3', () => {
 		let m = ff();
 
 		expect(m.permissions).toEqual(['cookies', 'storage', 'notifications', 'clipboardWrite', 'browserSettings']);
-		expect(m.optional_permissions).toEqual(['bookmarks']);
+		expect(m.optional_permissions).toEqual(['bookmarks', 'history']);
 		expect(m).not.toHaveProperty('host_permissions');
 		expect(m).not.toHaveProperty('optional_host_permissions');
 		expect(m.content_scripts.map(cs => cs.matches)).toEqual([['<all_urls>']]);
@@ -165,7 +165,7 @@ describe('Chrome Manifest V3', () => {
 		let m = chrome();
 
 		expect(m.permissions).toEqual(['storage', 'notifications', 'clipboardWrite', 'offscreen']);
-		expect(m.optional_permissions).toEqual(['bookmarks']);
+		expect(m.optional_permissions).toEqual(['bookmarks', 'history']);
 		expect(m).not.toHaveProperty('host_permissions');
 		expect(m.content_scripts.map(cs => cs.matches)).toEqual([['<all_urls>']]);
 	});
