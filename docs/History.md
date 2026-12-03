@@ -1,3 +1,7 @@
+Unreleased
+==========
+* Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
+
 v3.3.0 / 2026-12-01
 ===================
 * Selection prefers links over the page's own controls: buttons are clicked only when the selection holds nothing else, and menus, Like and Save buttons, icon-only links next to text links, and links to "#" are left out (#282, #613, @Nawid3333). "Use legacy element targeting rules" (Advanced) brings back the rules of 3.2.1

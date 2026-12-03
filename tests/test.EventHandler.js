@@ -445,6 +445,19 @@ describe('actions by greatest element type', () => {
 
 		expect(sent()[0].tUrls).toEqual(['http://x.test/a']);
 	});
+
+	test('search results with a large heading as title are opened, not only a logo link with a larger font of its own (#526)', () => {
+		els = build(`<a id="logo" href="http://x.test/" style="font-size: 14px"><img></a>
+			<a id="a" href="http://x.test/a" style="font-size: 13px"><h3 id="ha" style="font-size: 20px">Result a</h3></a>
+			<a id="b" href="http://x.test/b" style="font-size: 13px"><h3 id="hb" style="font-size: 20px">Result b</h3></a>`);
+		let layout = { logo: [60, 100, 90, 190], a: Layout.a, b: Layout.b, ha: Layout.a, hb: Layout.b };
+		Object.entries(layout).forEach(([id, rect]) => place(els[id], rect));
+		stubHitTesting(layout, els);
+
+		drag([50, 50], [450, 200]);
+
+		expect(sent()[0].tUrls).toEqual(['http://x.test/a', 'http://x.test/b']);
+	});
 });
 
 describe('developer mode', () => {
