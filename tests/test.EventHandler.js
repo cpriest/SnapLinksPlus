@@ -283,12 +283,15 @@ describe('finishing the drag', () => {
 	test('a right-click that does not become a lasso does not touch the page, eg: an editor\'s content (#355)', () => {
 		let observer = new MutationObserver(() => {});
 		observer.observe(document.body, { childList: true, subtree: true });
+		let started = 0;
+		run('(f) => sub(DragStarted, f)')(() => started++);
 
 		down(50, 50);
 		move(52, 52);
 		up(52, 52);
 
 		expect(observer.takeRecords()).toEqual([]);
+		expect(started).toBe(0);
 		observer.disconnect();
 	});
 
@@ -620,18 +623,19 @@ describe('after a selection', () => {
 		expect(selected.map(c => c.Links.map(a => a.id))).toEqual([['a', 'b']]);
 	});
 
-	test('scrolling during a press, before the lasso shows (its container is not in the page yet), does not throw (#355)', () => {
+	test('scrolling during a press, before the lasso shows, searches nothing and does not throw (#355)', () => {
 		down(50, 50);
 		move(52, 52);
 
-		let errors = [];
+		let errors = [], selections = 0;
 		let onError = (e) => errors.push(e.error);
+		run('(f) => sub(ElementsSelected, f)')(() => selections++);
 		window.addEventListener('error', onError);
 		document.body.dispatchEvent(new Event('scroll'));
 		window.removeEventListener('error', onError);
 		up(52, 52);
 
-		expect(errors).toEqual([]);
+		expect([errors, selections]).toEqual([[], 0]);
 	});
 
 	test('a link that a scroll moves during the press, before the lasso shows, is selected by the lasso', () => {

@@ -177,16 +177,22 @@ describe('link counter', () => {
 });
 
 describe('DOM lifecycle', () => {
-	test('a press that does not become a lasso leaves the page alone, eg: a right-click in an editor (#355)', () => {
-		run('pub(DragStarted, {})');
+	test('a press that does not become a lasso starts no drag and leaves the page alone, eg: a right-click in an editor (#355)', () => {
+		let started = 0;
+		run('(f) => sub(DragStarted, f)')(() => started++);
 		selection.SetOrigin(100, 200).SetBottomRight(102, 203);
 
-		expect(container()).toBeNull();
+		expect([started, container()]).toEqual([0, null]);
 	});
 
-	test('the container goes into the page once the lasso is large enough to show', () => {
-		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
+	test('DragStarted is published once, when the lasso is first large enough to show, and puts the container in the page', () => {
+		let started = [];
+		run('(f) => sub(DragStarted, f)')(() => started.push('started'));
+		run('(f) => sub(DragRectChanged, f)')(d => d.visible && started.push(container() ? 'visible, in the page' : 'visible'));
 
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500).SetBottomRight(320, 520);
+
+		expect(started).toEqual(['started', 'visible, in the page', 'visible, in the page']);
 		expect(container()).toBe(selection.elContainer);
 	});
 

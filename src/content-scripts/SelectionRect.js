@@ -170,6 +170,7 @@ class SelectionRect {
 			this.SetCounter(Elements);
 		});
 
+		sub(DragStarted, data => this.InsertElements());
 		sub(DragCompleted, data => this.RemoveElements());
 	}
 
@@ -210,9 +211,9 @@ class SelectionRect {
 
 			if(this.IsLargeEnoughToActivate()) {
 				this.elContainer.style.display = '';
-				// Not before: a press that does not become a lasso leaves the page alone (#355)
+				// The drag starts here, not at the press: a press that does not become a lasso leaves the page alone (#355)
 				if(!this.elContainer.isConnected)
-					this.InsertElements();
+					pub(DragStarted, {});
 				pub(DragRectChanged, { dims: this.dims, visible: true });
 			} else {
 				this.elContainer.style.display = 'none';
@@ -281,7 +282,7 @@ class SelectionRect {
 	}
 
 	/**
-	 * Called once the drag is large enough to activate, inserts DOM elements to begin drag operations
+	 * Called on DragStarted, inserts DOM elements to begin drag operations
 	 *
 	 * @returns {this}
 	 */
