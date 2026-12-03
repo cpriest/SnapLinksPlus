@@ -200,6 +200,18 @@ describe('DOM lifecycle', () => {
 		expect(selection.elRect.style.outlineColor).toMatch(/^(#ff8800|rgb\(255, 136, 0\))$/);
 	});
 
+	test('the container is moved to the top left corner of the page at each drag, also when the page offsets it (eg: a body margin)', () => {
+		let style = selection.elContainer.style;
+		// Laid out 8px right and 16px down, plus its own margins
+		selection.elContainer.getClientRects = () => [{ left: 8 + (parseFloat(style.marginLeft) || 0), top: 16 + (parseFloat(style.marginTop) || 0) }];
+
+		for(let drag = 1; drag <= 2; drag++) {
+			selection.SetOrigin(100, 200).SetBottomRight(300, 500);
+			expect([drag, style.marginLeft, style.marginTop]).toEqual([drag, '-8px', '-16px']);
+			run('pub(DragCompleted, {})');
+		}
+	});
+
 	test('DragCompleted removes it, hides the container and resets the rect', () => {
 		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 

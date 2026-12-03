@@ -620,7 +620,7 @@ describe('after a selection', () => {
 		expect(selected.map(c => c.Links.map(a => a.id))).toEqual([['a', 'b']]);
 	});
 
-	test('scrolling during a press, before the lasso shows, neither searches nor throws', () => {
+	test('scrolling during a press, before the lasso shows, neither searches nor throws, and the lasso works after it (#355)', () => {
 		down(50, 50);
 		move(52, 52);
 
@@ -630,10 +630,15 @@ describe('after a selection', () => {
 		run('(log) => sub(ElementsSelected, c => log.push(c))')(selected);
 		document.body.dispatchEvent(new Event('scroll'));
 		window.removeEventListener('error', onError);
-		up(52, 52);
 
 		expect(errors).toEqual([]);
 		expect(selected).toEqual([]);
+
+		move(450, 200);
+		up(450, 200);
+
+		expect(selected.at(-1).Links.map(a => a.id)).toEqual(['a', 'b']);
+		expect(sent()).toHaveLength(1);
 	});
 
 	test('each drag does not add another ElementsSelected listener', () => {
