@@ -17,11 +17,21 @@ Snap Links is a browser add-on that lets you lasso links, checkboxes, and other 
 <img width="533" height="161" alt="image" src="https://github.com/user-attachments/assets/5c155006-c291-49f3-aff0-1c8ca0f7ad61" />
 
 ### Test pages
+The pages in the [test/](test/) folder, opened through html-preview (GitHub itself shows only their source):
+
+* [Autoscroll](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/autoscroll.html)
+* [Autoscroll in quirks mode](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/autoscroll-quirks.htm)
+* [Checkboxes with a hidden input](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/eds-checkbox.html)
+* [CSP blocks inline styles](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/csp_style.html)
+* [Duplicate links](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/duplicate_links.html)
+* [Headings inside links](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/heading_links.html)
 * [IFRAME](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/iframe_content.htm)
   * [Inner IFRAME](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/iframe_iframe_content.htm)
 * [IFrame issue49](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/iframe_issue49.htm)
 * [Issue 308](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/issue308.htm)
 * [Overlapped range](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/overlapped_range.html)
+* [Page controls next to links](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/page_controls.html)
+* [Regression checks](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/regressions.html)
 * [Test links](https://html-preview.github.io/?url=https://raw.githubusercontent.com/cpriest/SnapLinksPlus/master/test/test_links.html)
 
 ## Comparison with Linkclump
