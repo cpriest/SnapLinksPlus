@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>A middle-button selection pastes into the focused text box (#421)</title>
+	<style>
+		body { font: 14px sans-serif; margin: 20px; background: #fafafa; }
+		a { display: block; padding: 6px 0; }
+		#chat { margin-top: 20px; width: 600px; height: 120px; border: 1px solid #888; background: #fff; padding: 4px; }
+		#log { color: #555; white-space: pre; }
+	</style>
+</head>
+<body>
+<p>With middle-click paste (Linux; in Firefox on other systems: middlemouse.paste = true in about:config) and Snap Links
+	set to the middle mouse button: click into the box below, then select the links with a middle-button drag.
+	Expected: the links open and nothing is pasted into the box. Before the fix: the clipboard (or the selected text) was
+	pasted into the box as well. A plain middle click into the box still pastes.</p>
+<a href="https://example.com/1">Link 1</a>
+<a href="https://example.com/2">Link 2</a>
+<a href="https://example.com/3">Link 3</a>
+<div id="chat" contenteditable="true"></div>
+<div id="log"></div>
+<script>
+	addEventListener('paste', e => {
+		document.getElementById('log').textContent += `paste into the box: ${JSON.stringify(e.clipboardData.getData('text'))}\n`;
+	});
+</script>
+</body>
+</html>
