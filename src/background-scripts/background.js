@@ -138,13 +138,13 @@ function HandleMessage(msg, sender) {
 			browser.runtime.reload();
 			break;
 		case OPEN_URLS_IN_TABS:
-			QueueOpen(() => OpenUrlsInTabs(msg.tUrls));
+			QueueOpen(async () => OpenUrlsInTabs(await SkipVisited(msg.tUrls)));
 			break;
 		case OPEN_URLS_IN_WINDOW:
-			QueueOpen(() => OpenUrlsInWindow(msg.tUrls, sender.tab));
+			QueueOpen(async () => OpenUrlsInWindow(await SkipVisited(msg.tUrls), sender.tab));
 			break;
 		case OPEN_URLS_IN_SEPARATE_WINDOWS:
-			QueueOpen(() => OpenUrlsInSeparateWindows(msg.tUrls, sender.tab));
+			QueueOpen(async () => OpenUrlsInSeparateWindows(await SkipVisited(msg.tUrls), sender.tab));
 			break;
 		case COPY_TO_CLIPBOARD:
 			CopyToClipboard(msg.tUrls, msg.tTitles);
@@ -154,6 +154,23 @@ function HandleMessage(msg, sender) {
 				.catch(error => console.error('Error while bookmarking links: ', error));
 			break;
 	}
+}
+
+/**
+ * With SkipVisitedLinks on, leaves out the urls that the browser history has visits for (#475).  Needs the optional history
+ * permission: without it (or the history API), or for a url whose history cannot be read, the url is kept.
+ *
+ * @param {string[]} urls
+ * @return {Promise<string[]>}
+ */
+async function SkipVisited(urls) {
+	if(!Prefs.SkipVisitedLinks || !browser.history || !await browser.permissions.contains(HISTORY_PERMISSION))
+		return urls;
+
+	let visited = await Promise.all(urls.map(url => browser.history.getVisits({ url })
+		.then(visits => visits.length > 0, () => false)));
+
+	return urls.filter((url, i) => !visited[i]);
 }
 
 /**

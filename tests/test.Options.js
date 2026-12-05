@@ -373,6 +373,94 @@ describe('bookmarks permission (#216)', () => {
 
 });
 
+describe('history permission for skipping visited links (#475)', () => {
+	let granted;
+	const permissions = () => ({
+		contains: jest.fn(async () => granted),
+		request:  jest.fn(async () => (granted = true)),
+	});
+	const settle = async () => { for(let i = 0; i < 5; i++) await Promise.resolve(); };
+
+	beforeEach(() => { granted = false; });
+
+	/** Ticks the checkbox, as a user would */
+	const tick = async () => {
+		el('SkipVisitedLinks').checked = true;
+		change(el('SkipVisitedLinks'));
+		await settle();
+		await flush();
+	};
+
+	test('turning it on asks for the permission at once, and saves it once granted', async () => {
+		await load({}, { permissions: permissions() });
+		await settle();
+
+		await tick();
+
+		expect(browser.permissions.request).toHaveBeenCalledWith({ permissions: ['history'] });
+		expect(el('HistoryPermission').hidden).toBe(true);
+		expect(stored().SkipVisitedLinks).toBe(true);
+	});
+
+	test('refusing the permission unticks it again, and saves it off', async () => {
+		let apis = permissions();
+		apis.request = jest.fn(async () => false);
+		await load({}, { permissions: apis });
+		await settle();
+
+		await tick();
+
+		expect(el('SkipVisitedLinks').checked).toBe(false);
+		expect(stored().SkipVisitedLinks).toBe(false);
+		expect(el('HistoryPermission').hidden).toBe(true);
+	});
+
+	test('the Allow note shows while it is on and the permission is missing, eg: withdrawn in about:addons', async () => {
+		await load({ SkipVisitedLinks: true }, { permissions: permissions() });
+		await settle();
+
+		expect(el('HistoryPermission').hidden).toBe(false);
+
+		el('GrantHistoryPermission').click();
+		await settle();
+
+		expect(browser.permissions.request).toHaveBeenCalledWith({ permissions: ['history'] });
+		expect(el('HistoryPermission').hidden).toBe(true);
+	});
+
+	test('the note follows a permission removed or granted elsewhere while the page is open (eg: about:addons)', async () => {
+		let listeners = [], apis = { ...permissions(), onAdded: { addListener: fn => listeners.push(fn) }, onRemoved: { addListener: fn => listeners.push(fn) } };
+		granted = true;
+		await load({ SkipVisitedLinks: true }, { permissions: apis });
+		await settle();
+		expect(el('HistoryPermission').hidden).toBe(true);
+
+		granted = false;
+		listeners.forEach(fn => fn({ permissions: ['history'] }));
+		await settle();
+		expect(el('HistoryPermission').hidden).toBe(false);
+
+		granted = true;
+		listeners.forEach(fn => fn({ permissions: ['history'] }));
+		await settle();
+		expect(el('HistoryPermission').hidden).toBe(true);
+	});
+
+	test('turning it off asks for nothing', async () => {
+		granted = true;
+		await load({ SkipVisitedLinks: true }, { permissions: permissions() });
+		await settle();
+
+		el('SkipVisitedLinks').checked = false;
+		change(el('SkipVisitedLinks'));
+		await settle();
+		await flush();
+
+		expect(browser.permissions.request).not.toHaveBeenCalled();
+		expect(stored().SkipVisitedLinks).toBe(false);
+	});
+});
+
 describe('access to all websites (Manifest V3)', () => {
 	let allSites, onAdded;
 	const permissions = () => ({

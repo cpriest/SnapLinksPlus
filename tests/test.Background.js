@@ -409,6 +409,79 @@ describe('failed tab opens (#578, #579)', () => {
 	});
 });
 
+describe('skipping visited links (SkipVisitedLinks, #475)', () => {
+	const source = { id: 2, windowId: 7, cookieStoreId: 'c2', incognito: false };
+	const send   = (action, tUrls) => run('onMessage')({ Action: run(action), tUrls }, { tab: source }, () => {});
+	const opened = () => strip.api.create.mock.calls.map(([p]) => p.url);
+	const settled = async () => { await run('DOMReady'); return run('openUrlsPromiseChain'); };
+	let granted;
+
+	beforeEach(() => {
+		granted = true;
+		browser.permissions = { contains: jest.fn(async () => granted) };
+		browser.history     = { getVisits: jest.fn(async ({ url }) => (url.startsWith('seen') ? [{ visitId: '1' }] : [])) };
+		browser.windows     = { create: jest.fn(async (props) => ({ id: 50, ...props })), update: jest.fn(async () => ({})) };
+		setPrefs({ SkipVisitedLinks: true });
+	});
+
+	test('links that are in the browser history are left out, the rest open in order', async () => {
+		send('OPEN_URLS_IN_TABS', ['new1', 'seen1', 'new2']);
+		await settled();
+
+		expect(opened()).toEqual(['new1', 'new2']);
+	});
+
+	test('the same when opening in a new window, or in a window each', async () => {
+		send('OPEN_URLS_IN_WINDOW', ['seen1', 'new1', 'new2']);
+		send('OPEN_URLS_IN_SEPARATE_WINDOWS', ['new3', 'seen2']);
+		await settled();
+
+		expect(browser.windows.create.mock.calls.map(([p]) => p.url).sort()).toEqual(['new1', 'new3']);
+		expect(opened()).toEqual(['new2']);
+	});
+
+	test('everything opens when the option is off, or the history permission is missing', async () => {
+		setPrefs({ SkipVisitedLinks: false });
+		send('OPEN_URLS_IN_TABS', ['seen1']);
+		await settled();
+
+		setPrefs({ SkipVisitedLinks: true });
+		granted = false;
+		send('OPEN_URLS_IN_TABS', ['seen2']);
+		await settled();
+
+		expect(opened()).toEqual(['seen1', 'seen2']);
+		expect(browser.history.getVisits).not.toHaveBeenCalled();
+	});
+
+	test('a link whose history cannot be read is opened', async () => {
+		browser.history.getVisits.mockRejectedValueOnce(new Error('Invalid url'));
+
+		send('OPEN_URLS_IN_TABS', ['seen1', 'new1']);
+		await settled();
+
+		expect(opened()).toEqual(['seen1', 'new1']);
+	});
+
+	test('everything opens when the history API is missing although the permission is granted, eg: granted after the background started', async () => {
+		delete browser.history;
+
+		send('OPEN_URLS_IN_TABS', ['seen1', 'new1']);
+		await settled();
+
+		expect(opened()).toEqual(['seen1', 'new1']);
+	});
+
+	test('copying and bookmarking are not affected', async () => {
+		browser.bookmarks = { create: jest.fn(async (props) => ({ id: 'f', ...props })) };
+		send('COPY_TO_CLIPBOARD', ['seen1']);
+		send('BOOKMARK_LINKS_IN_FOLDER', ['seen1']);
+		await flush();
+
+		expect(browser.history.getVisits).not.toHaveBeenCalled();
+	});
+});
+
 describe('install and update handling', () => {
 	/** Runs the onInstalled handler against the given prior state and waits for CheckInstallation() to finish */
 	async function install(stores = {}) {
