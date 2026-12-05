@@ -256,6 +256,22 @@ describe('during the drag', () => {
 		move(450, 778);
 		expect(window.scrollBy.mock.calls.at(-1)).toEqual([0, 10]);
 	});
+
+	test('links the page adds during the drag, eg: more results loaded as the page scrolls, are selected too (#141)', () => {
+		down(50, 50);
+		move(450, 200);
+
+		let d = Object.assign(document.createElement('a'), { id: 'd', href: 'http://x.test/d', textContent: 'd' });
+		document.body.appendChild(d);
+		place(d, [150, 100, 180, 200]);
+		stubHitTesting({ ...Layout, d: [150, 100, 180, 200] }, { ...els, d });
+		setDocumentSize(1000, 1200);
+
+		move(460, 210);
+		up(460, 210);
+
+		expect(sent()).toEqual([{ Action: run('OPEN_URLS_IN_TABS'), tUrls: ['http://x.test/a', 'http://x.test/b', 'http://x.test/d'] }]);
+	});
 });
 
 describe('finishing the drag', () => {
@@ -278,6 +294,21 @@ describe('finishing the drag', () => {
 
 		expect(sent()).toEqual([]);
 		expect(mouse('contextmenu').defaultPrevented).toBe(false);
+	});
+
+	test('a right-click that does not become a lasso does not touch the page, eg: an editor\'s content (#355)', () => {
+		let observer = new MutationObserver(() => {});
+		observer.observe(document.body, { childList: true, subtree: true });
+		let started = 0;
+		run('(f) => sub(DragStarted, f)')(() => started++);
+
+		down(50, 50);
+		move(52, 52);
+		up(52, 52);
+
+		expect(observer.takeRecords()).toEqual([]);
+		expect(started).toBe(0);
+		observer.disconnect();
 	});
 
 	test('Escape cancels, and the mouseup that follows does nothing', () => {
@@ -606,6 +637,35 @@ describe('after a selection', () => {
 		up(450, 200);
 
 		expect(selected.map(c => c.Links.map(a => a.id))).toEqual([['a', 'b']]);
+	});
+
+	test('scrolling during a press, before the lasso shows, searches nothing and does not throw (#355)', () => {
+		down(50, 50);
+		move(52, 52);
+
+		let errors = [], selections = 0;
+		let onError = (e) => errors.push(e.error);
+		run('(f) => sub(ElementsSelected, f)')(() => selections++);
+		window.addEventListener('error', onError);
+		document.body.dispatchEvent(new Event('scroll'));
+		window.removeEventListener('error', onError);
+		up(52, 52);
+
+		expect([errors, selections]).toEqual([[], 0]);
+	});
+
+	test('a link that a scroll moves during the press, before the lasso shows, is selected by the lasso', () => {
+		down(50, 50);
+		move(52, 52);
+
+		place(els.c, [150, 100, 180, 200]);	// eg: a scrollable list scrolled c up into the lasso's path
+		stubHitTesting({ ...Layout, c: [150, 100, 180, 200] }, els);
+		document.body.dispatchEvent(new Event('scroll'));
+
+		move(450, 200);
+		up(450, 200);
+
+		expect(sent()).toEqual([{ Action: run('OPEN_URLS_IN_TABS'), tUrls: ['http://x.test/a', 'http://x.test/b', 'http://x.test/c'] }]);
 	});
 
 	test('each drag does not add another ElementsSelected listener', () => {

@@ -362,6 +362,12 @@ async function OpenUrlsInTabs(urls) {
 		tabsOpened++;
 		tabStack.unshift(newTab.id);
 
+		// Next to a tab in a group, the new tab joins that group, as a middle-clicked link's tab does (#528)
+		if(activeTab.groupId >= 0 && Prefs.OpenTabs != TABS_OPEN_END) {
+			await browser.tabs.group({ groupId: activeTab.groupId, tabIds: newTab.id })
+				.catch(error => console.error(`Error while adding ${url} to its tab group: `, error));
+		}
+
 		await sleep(Prefs.NewTabDelayMS);
 	}
 	await TabStacks.set(activeTab.id, tabStack);
