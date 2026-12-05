@@ -254,8 +254,6 @@ class EventHandler {
 		document.addEventListener('keydown', this.onKeyDown, true);
 		document.addEventListener('keyup', this.onKeyUp, true);
 
-		pub(DragStarted, {});
-
 		this.mmTimer = setInterval(this.onMouseMoveInterval.bind(this), 30);
 	}
 
@@ -269,6 +267,7 @@ class EventHandler {
 
 		if(!this.docSize || this.docSize.x != docWidth || this.docSize.y != docHeight) {
 			this.docSize = { x: docWidth, y: docHeight };
+			pub(DocSizeChanged, this.docSize);
 		}
 
 		let [clientWidth, clientHeight] = GetClientDims();

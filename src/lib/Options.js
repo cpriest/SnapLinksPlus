@@ -77,7 +77,14 @@ class Options {
 				UpdateCheckboxState();
 			})
 			.then(() => this.SetupResetColors())
-			.then(() => this.SetupBookmarkPermission())
+			.then(() => {
+				let action = $('#DefaultAction')[0], skip = $('#SkipVisitedLinks')[0];
+
+				return Promise.all([
+					this.SetupPermission(action, () => action.value == BOOKMARK_LINKS, BOOKMARKS_PERMISSION, 'BookmarkPermission'),
+					this.SetupPermission(skip, () => skip.checked, HISTORY_PERMISSION, 'HistoryPermission'),
+				]);
+			})
 			.then(() => this.SetupSitesPermission());
 	}
 
@@ -129,43 +136,51 @@ class Options {
 	}
 
 	/**
-	 * Bookmarking needs the optional bookmarks permission, which a browser grants only during a user action on one of the
-	 * extension's pages.  Choosing bookmarking as the default action asks for it at once; refusing puts the previous action
-	 * back.  If the browser rejects the request (eg: a select change does not count as user input), or the permission is
-	 * missing later, an Allow button is shown instead.
+	 * A setting that needs an optional permission, which a browser grants only during a user action on one of the extension's
+	 * pages: bookmarking as the default action (BOOKMARKS_PERMISSION), skipping visited links (HISTORY_PERMISSION, #475).
+	 * Choosing the setting asks for the permission at once; refusing puts the previous value back.  If the browser rejects the
+	 * request (eg: a select change does not count as user input), or the permission is missing later, an Allow button is shown instead.
+	 * The note follows changes made elsewhere too, eg: in about:addons.
+	 *
+	 * @param {HTMLSelectElement|HTMLInputElement} control
+	 * @param {function(): boolean}                needs         Whether the control's value needs the permission
+	 * @param {{permissions: string[]}}            permission
+	 * @param {string}                             noteId        The note with the Allow button
 	 */
-	SetupBookmarkPermission() {
-		let action = $('#DefaultAction')[0],
-			note   = $('#BookmarkPermission')[0],
-			button = $('#GrantBookmarkPermission')[0];
+	SetupPermission(control, needs, permission, noteId) {
+		let note   = $('#' + noteId)[0],
+			button = note?.querySelector('BUTTON');
 
-		if(!action || !note || !button || !browser.permissions)
+		if(!control || !button || !browser.permissions)
 			return;
 
-		let previous = action.value,
+		let prop     = control.type == 'checkbox' ? 'checked' : 'value',
+			previous = control[prop],
 			update   = async () => {
-				note.hidden = action.value != BOOKMARK_LINKS || await browser.permissions.contains(BOOKMARKS_PERMISSION);
+				note.hidden = !needs() || await browser.permissions.contains(permission);
 			},
-			request  = () => browser.permissions.request(BOOKMARKS_PERMISSION),
-			logError = error => console.error('Snap Links could not request the bookmarks permission: ', error);
+			request  = () => browser.permissions.request(permission),
+			logError = error => console.error(`Snap Links could not request the ${permission.permissions} permission: `, error);
 
 		button.addEventListener('click', () => {
 			request()
 				.then(update)
 				.catch(logError);
 		});
+		browser.permissions.onAdded?.addListener(update);
+		browser.permissions.onRemoved?.addListener(update);
 
-		action.addEventListener('change', () => {
-			if(action.value != BOOKMARK_LINKS) {
-				previous = action.value;
+		control.addEventListener('change', () => {
+			if(!needs()) {
+				previous = control[prop];
 				return update();
 			}
 			// Called synchronously in the change handler, so the browser can still see the user's action
 			request()
 				.then(granted => {
 					if(!granted) {
-						action.value = previous;
-						action.dispatchEvent(new Event('change', { bubbles: true }));	// Saves the previous action again
+						control[prop] = previous;
+						control.dispatchEvent(new Event('change', { bubbles: true }));	// Saves the previous value again
 					}
 				}, logError)
 				.then(update);

@@ -87,12 +87,12 @@
 		IMG.Info { cursor: help; margin-left: 5px; }
 		DIV > LABEL { display: inline-block; width: auto; }
 
-		/* Shown when bookmarking is the default action but the permission is missing, eg: the options page opened after a selection,
+		/* Shown when bookmarking is the default action, or skipping visited links is on, but its permission is missing, eg: the options page opened after a selection,
 		   and when Snap Links may not run on all websites */
-		#BookmarkPermission, #SitesPermission { width: fit-content; margin: 4px 0px 10px; padding: 6px 10px; border: 1px solid #c9a227; border-radius: 4px; background: #fff3cd; color: #3d3000; font-weight: bold; }
-		#BookmarkPermission BUTTON, #SitesPermission BUTTON { margin-left: 6px; font-weight: bold; }
+		#BookmarkPermission, #HistoryPermission, #SitesPermission { width: fit-content; margin: 4px 0px 10px; padding: 6px 10px; border: 1px solid #c9a227; border-radius: 4px; background: #fff3cd; color: #3d3000; font-weight: bold; }
+		#BookmarkPermission BUTTON, #HistoryPermission BUTTON, #SitesPermission BUTTON { margin-left: 6px; font-weight: bold; }
 		@media (prefers-color-scheme: dark) {
-			#BookmarkPermission, #SitesPermission { border-color: #8a6d0b; background: #3a2f05; color: #ffe08a; }
+			#BookmarkPermission, #HistoryPermission, #SitesPermission { border-color: #8a6d0b; background: #3a2f05; color: #ffe08a; }
 		}
 
 		/* Wraps onto as many lines as the width needs; a fixed height with column wrap overflowed sideways */
@@ -240,6 +240,16 @@
 &bull;  When off, only links with exactly the same address are treated as duplicates.">
 		<input id="SmartDuplicateDetection" type="checkbox"> Treat links to the same page as duplicates
 	</label>
+
+	<label title="Open only links to pages that are not in your browser history, ie: pages you have not loaded before.
+&bull;  Copying and bookmarking still take every link.  Snap Links asks for permission to read your browsing history when this is turned on.">
+		<input id="SkipVisitedLinks" type="checkbox"> Open only links I have not visited before
+	</label>
+
+	<p id="HistoryPermission" hidden>
+		Snap Links needs your permission to read your browsing history before it can skip visited links:
+		<button id="GrantHistoryPermission" type="button">Allow</button>
+	</p>
 
 	<label browsers="FireFox" title="This sets the opening tab id on newly opened tabs to maintain parent/child relationships between tabs.">
 		<input id="SetOwnershipTabID_FF" type="checkbox"> Set opening tab property for new tabs
