@@ -254,8 +254,6 @@ class EventHandler {
 		document.addEventListener('keydown', this.onKeyDown, true);
 		document.addEventListener('keyup', this.onKeyUp, true);
 
-		pub(DragStarted, {});
-
 		this.mmTimer = setInterval(this.onMouseMoveInterval.bind(this), 30);
 	}
 

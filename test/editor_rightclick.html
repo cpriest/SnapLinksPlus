@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>A right-click in a web editor must not put anything into its text (#355)</title>
+	<style>
+		body { font: 16px serif; margin: 20px; background: #fffef8; }
+		#status { font: 13px sans-serif; background: #eee; padding: 6px 10px; }
+	</style>
+</head>
+<body contenteditable="true">
+<p id="status" contenteditable="false"></p>
+<p>This page is an editor, like the ones in many CMSs: its whole body is the editable text, and its script reads that
+	text when a mouse button goes down. Right-click in this text without dragging, a few times.</p>
+<p>Expected: both counters stay at 0. Before the fix, each right-click put Snap Links' lasso into the text while the
+	button was down; an editor that saved then kept it in the article. A lasso (a right-drag) still adds it while it shows.</p>
+<p>Some text with <a href="https://example.com/a">a link</a> and <a href="https://example.com/b">another link</a>.</p>
+<script>
+	let inserted = 0, seen = 0;
+	const status = document.getElementById('status');
+	const show = () => status.textContent = `Snap Links elements put into the text: ${inserted}. Seen by the editor's mousedown handler: ${seen}.`;
+
+	new MutationObserver(records => {
+		for(let r of records)
+			inserted += [...r.addedNodes].filter(n => n.classList?.contains('SnapLinksContainer')).length;
+		show();
+	}).observe(document.body, { childList: true });
+	document.addEventListener('mousedown', () => {
+		seen += document.querySelector('.SnapLinksContainer') ? 1 : 0;
+		show();
+	});
+	show();
+</script>
+</body>
+</html>

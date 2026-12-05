@@ -181,7 +181,8 @@ class ElementIndexer {
 			if(!this.Elements)
 				this.UpdateIndex();
 
-			this.LastDragDims = data.dims;
+			// Only a lasso that shows is searched, also after a scroll (#355)
+			this.LastDragDims = data.visible ? data.dims : undefined;
 
 			if(data.visible)
 				pub(ElementsSelected, this.Search(this.LastDragDims));
@@ -197,8 +198,11 @@ class ElementIndexer {
 			delete this._Elements;
 		});
 		sub(ElementPositionsChanged, (data) => {
-			if(!this.LastDragDims)
+			// No lasso shows yet: drop the index, the first DragRectChanged builds it again (#355)
+			if(!this.LastDragDims) {
+				delete this._Elements;
 				return;
+			}
 
 			this.UpdateIndex();
 			pub(ElementsSelected, this.Search(this.LastDragDims));

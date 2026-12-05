@@ -1,6 +1,8 @@
 Unreleased
 ==========
 * Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
+* Fixed: a press of the mouse button that does not become a selection, eg: a right-click, no longer puts Snap Links' elements into the page for as long as the button is held. Some web editors saved them into the text (#355)
+* Fixed: links opened from a tab in a tab group open in that group, as a middle-clicked link does (#528)
 * Fixed: links that a page loads while the selection is held, eg: more results as it scrolls down, were not selected (#141)
 
 v3.3.0 / 2026-12-01
