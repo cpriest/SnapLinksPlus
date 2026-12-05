@@ -256,6 +256,22 @@ describe('during the drag', () => {
 		move(450, 778);
 		expect(window.scrollBy.mock.calls.at(-1)).toEqual([0, 10]);
 	});
+
+	test('links the page adds during the drag, eg: more results loaded as the page scrolls, are selected too (#141)', () => {
+		down(50, 50);
+		move(450, 200);
+
+		let d = Object.assign(document.createElement('a'), { id: 'd', href: 'http://x.test/d', textContent: 'd' });
+		document.body.appendChild(d);
+		place(d, [150, 100, 180, 200]);
+		stubHitTesting({ ...Layout, d: [150, 100, 180, 200] }, { ...els, d });
+		setDocumentSize(1000, 1200);
+
+		move(460, 210);
+		up(460, 210);
+
+		expect(sent()).toEqual([{ Action: run('OPEN_URLS_IN_TABS'), tUrls: ['http://x.test/a', 'http://x.test/b', 'http://x.test/d'] }]);
+	});
 });
 
 describe('finishing the drag', () => {

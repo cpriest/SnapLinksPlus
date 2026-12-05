@@ -193,6 +193,10 @@ class ElementIndexer {
 			delete this._Elements;
 			delete this.LastDragDims;
 		});
+		// The page grew or shrank during the drag, eg: it loaded more results as it scrolled (#141): query it again
+		sub(DocSizeChanged, (data) => {
+			delete this._Elements;
+		});
 		sub(ElementPositionsChanged, (data) => {
 			// No lasso shows yet: drop the index, the first DragRectChanged builds it again (#355)
 			if(!this.LastDragDims) {

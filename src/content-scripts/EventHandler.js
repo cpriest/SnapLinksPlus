@@ -267,6 +267,7 @@ class EventHandler {
 
 		if(!this.docSize || this.docSize.x != docWidth || this.docSize.y != docHeight) {
 			this.docSize = { x: docWidth, y: docHeight };
+			pub(DocSizeChanged, this.docSize);
 		}
 
 		let [clientWidth, clientHeight] = GetClientDims();
