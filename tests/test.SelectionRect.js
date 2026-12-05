@@ -33,15 +33,20 @@ beforeEach(async () => {
 afterEach(() => cleanup());
 
 describe('construction', () => {
-	test('adds a hidden container, positioned by its own inline style rather than a style node (#527)', () => {
-		expect(container().style.display).toBe('none');
-		expect(container().querySelector('.SL_SelectionRect > .SL_SelectionLabel')).not.toBeNull();
+	test('builds a hidden container, positioned by its own inline style rather than a style node (#527)', () => {
+		let el = selection.elContainer;
+		expect(el.style.display).toBe('none');
+		expect(el.querySelector('.SL_SelectionRect > .SL_SelectionLabel')).not.toBeNull();
 		expect(document.querySelector('style')).toBeNull();
-		let { position, top, left, zIndex, pointerEvents } = container().style;
+		let { position, top, left, zIndex, pointerEvents } = el.style;
 		expect({ position, top, left, zIndex, pointerEvents }).toEqual({ position: 'absolute', top: '0px', left: '0px', zIndex: '999999', pointerEvents: 'none' });
 		expect(selection.elRect.style.position).toBe('absolute');
 		expect(selection.elRect.style.outline).toMatch(/dashed/);
 		expect(label().style.position).toBe('absolute');
+	});
+
+	test('leaves the page alone: the container goes in only when the lasso shows (#355)', () => {
+		expect(container()).toBeNull();
 	});
 
 	test('announces the container so the SVG overlay can attach to it', () => {
@@ -66,7 +71,8 @@ describe('SetBottomRight', () => {
 	test('stays hidden, and reports not visible, until the drag exceeds Activation_Min', () => {
 		selection.SetOrigin(100, 200).SetBottomRight(103, 204);
 
-		expect(container().style.display).toBe('none');
+		expect(selection.elContainer.style.display).toBe('none');
+		expect(container()).toBeNull();
 		expect(published.map(p => p.visible)).toEqual([false]);
 	});
 
@@ -171,22 +177,45 @@ describe('link counter', () => {
 });
 
 describe('DOM lifecycle', () => {
-	test('DragStarted puts the container in the page', () => {
-		selection.RemoveElements();
-		expect(container()).toBeNull();
+	test('a press that does not become a lasso starts no drag and leaves the page alone, eg: a right-click in an editor (#355)', () => {
+		let started = 0;
+		run('(f) => sub(DragStarted, f)')(() => started++);
+		selection.SetOrigin(100, 200).SetBottomRight(102, 203);
 
-		run('pub(DragStarted, {})');
+		expect([started, container()]).toEqual([0, null]);
+	});
 
+	test('DragStarted is published once, when the lasso is first large enough to show, and puts the container in the page', () => {
+		let started = [];
+		run('(f) => sub(DragStarted, f)')(() => started.push('started'));
+		run('(f) => sub(DragRectChanged, f)')(d => d.visible && started.push(container() ? 'visible, in the page' : 'visible'));
+
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500).SetBottomRight(320, 520);
+
+		expect(started).toEqual(['started', 'visible, in the page', 'visible, in the page']);
 		expect(container()).toBe(selection.elContainer);
 	});
 
-	test('DragStarted outlines the rect in SelectionRectColor, read at each drag so a color chosen in the options needs no reload', () => {
-		run('pub(DragStarted, {})');
+	test('the rect is outlined in SelectionRectColor, read at each drag so a color chosen in the options needs no reload', () => {
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 		expect(selection.elRect.style.outlineColor).toMatch(/^(#009900|rgb\(0, 153, 0\))$/);
 
+		run('pub(DragCompleted, {})');
 		run('Prefs = { ...DefaultPrefs, SelectionRectColor: "#ff8800" }');
-		run('pub(DragStarted, {})');
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 		expect(selection.elRect.style.outlineColor).toMatch(/^(#ff8800|rgb\(255, 136, 0\))$/);
+	});
+
+	test('the container is moved to the top left corner of the page at each drag, also when the page offsets it (eg: a body margin)', () => {
+		let style = selection.elContainer.style;
+		// Laid out 8px right and 16px down, plus its own margins
+		selection.elContainer.getClientRects = () => [{ left: 8 + (parseFloat(style.marginLeft) || 0), top: 16 + (parseFloat(style.marginTop) || 0) }];
+
+		for(let drag = 1; drag <= 2; drag++) {
+			selection.SetOrigin(100, 200).SetBottomRight(300, 500);
+			expect([drag, style.marginLeft, style.marginTop]).toEqual([drag, '-8px', '-16px']);
+			run('pub(DragCompleted, {})');
+		}
 	});
 
 	test('DragCompleted removes it, hides the container and resets the rect', () => {

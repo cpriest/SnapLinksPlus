@@ -162,16 +162,6 @@ class SelectionRect {
 			'font: 600 12px/16px system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .2px; white-space: nowrap; color: #ffffff; ' +
 			'box-shadow: 0 2px 8px rgba(0,0,0,.3);';
 
-		document.body.appendChild(this.elContainer);
-
-		/* This adjusts the main containing element to position it at 0,0 no matter how it may be
-		 offset by parent CSS.  This works better than body.marginLeft because that only
-		 applies in the position is set
-		 */
-		let rContainer                    = this.elContainer.getClientRects()[0];
-		this.elContainer.style.marginLeft = `-${rContainer.left + window.scrollX}px`;
-		this.elContainer.style.marginTop  = `-${rContainer.top + window.scrollY}px`;
-
 		this.elContainer.style.display = 'none';
 
 		pub(ContainerElementCreated, this.elContainer);
@@ -221,6 +211,9 @@ class SelectionRect {
 
 			if(this.IsLargeEnoughToActivate()) {
 				this.elContainer.style.display = '';
+				// The drag starts here, not at the press: a press that does not become a lasso leaves the page alone (#355)
+				if(!this.elContainer.isConnected)
+					pub(DragStarted, {});
 				pub(DragRectChanged, { dims: this.dims, visible: true });
 			} else {
 				this.elContainer.style.display = 'none';
@@ -297,6 +290,15 @@ class SelectionRect {
 		this.elRect.style.outlineColor = Prefs.SelectionRectColor;
 
 		document.body.appendChild(this.elContainer);
+
+		/* This adjusts the main containing element to position it at 0,0 no matter how it may be
+		 offset by parent CSS.  This works better than body.marginLeft because that only
+		 applies in the position is set
+		 */
+		this.elContainer.style.margin = '0px';
+		let rContainer                    = this.elContainer.getClientRects()[0];
+		this.elContainer.style.marginLeft = `-${rContainer.left + window.scrollX}px`;
+		this.elContainer.style.marginTop  = `-${rContainer.top + window.scrollY}px`;
 
 		return this;
 	}
