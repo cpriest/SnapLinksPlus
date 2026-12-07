@@ -6,8 +6,9 @@ updates:
       interval: "weekly"
       day: "sunday"
     versioning-strategy: increase-if-necessary
+    # Only what ships (webextension-polyfill); dev dependencies are updated by hand
     allow:
-      - dependency-type: "direct"
+      - dependency-type: "production"
     labels:
       - "dependencies"
 
