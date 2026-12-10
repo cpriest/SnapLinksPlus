@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Tap Alt during a selection to switch to the next group: smaller links, buttons, checkboxes, radio buttons</title>
+	<style>
+		body { font: 14px sans-serif; margin: 20px; background: #fafafa; max-width: 900px; }
+		h2.section { font-size: 18px; margin: 28px 0 6px; }
+		p.how { margin: 0 0 10px; color: #444; }
+
+		.row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #ddd; }
+		.row .title { font-size: 16px; font-weight: 500; color: #1f2328; text-decoration: none; }
+		.row .meta { font-size: 12px; color: #59636e; }
+		.row .meta a, .row .count { font-size: 12px; color: #59636e; }
+
+		.mixed h2 { font-size: 22px; margin: 6px 0; }
+		.mixed h3 { font-size: 17px; margin: 4px 0 4px 20px; }
+
+		.form { display: grid; grid-template-columns: repeat(4, max-content); gap: 8px 24px; align-items: center; }
+		.form button { font: 13px sans-serif; }
+		#clicked { margin-top: 8px; color: #444; }
+	</style>
+</head>
+<body>
+<p>Select with the mouse as usual. While the selection is shown, tap Alt (press and release it quickly): the selection switches to the
+	next group. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. After a switch the counter
+	shows which group of how many, eg: <b>3 Links (2/3)</b>. Holding Alt for half a second or longer still selects links of every size, as before.
+	The key is set in Options (Advanced): Alt, Shift, Control, or off.</p>
+
+<h2 class="section">1. An issue list: titles and their authors</h2>
+<p class="how">Lasso over all rows. Expected: 6 Links (the titles). Tap Alt: the authors and the comment counts (both 12px, so one group).
+	Lasso the left half only (titles and authors, not the counts), tap Alt: 3 Links (2/2), the authors: each one has a box in every row, and opens once.
+	Tap again: back to the titles (1/2).</p>
+<div id="issues"></div>
+
+<h2 class="section">2. Headings of two sizes</h2>
+<p class="how">Lasso over the whole list. Expected: 3 Links (the H2 links). Tap Alt: 4 Links (2/2), the H3 links.</p>
+<div class="mixed">
+	<h2><a href="https://example.com/chapter/1">Chapter one</a></h2>
+	<h3><a href="https://example.com/chapter/1/a">Section 1.a</a></h3>
+	<h3><a href="https://example.com/chapter/1/b">Section 1.b</a></h3>
+	<h2><a href="https://example.com/chapter/2">Chapter two</a></h2>
+	<h3><a href="https://example.com/chapter/2/a">Section 2.a</a></h3>
+	<h2><a href="https://example.com/chapter/3">Chapter three</a></h2>
+	<h3><a href="https://example.com/chapter/3/a">Section 3.a</a></h3>
+</div>
+
+<h2 class="section">3. Links, buttons, checkboxes and radio buttons</h2>
+<p class="how">Lasso over the whole grid. Expected: 4 Checkboxes (the most). Tap Alt through: radio buttons, the links, the buttons, back to the checkboxes.
+	Release on the buttons: each is clicked once (the line under the grid counts them). Release on the radio buttons: the first of each question is chosen.</p>
+<div class="form">
+	<label><input type="checkbox"> Apples</label>
+	<label><input type="radio" name="q1"> Yes</label>
+	<a href="https://example.com/fruit/apples">Apples page</a>
+	<button type="button">Add to list</button>
+
+	<label><input type="checkbox"> Pears</label>
+	<label><input type="radio" name="q1"> No</label>
+	<a href="https://example.com/fruit/pears">Pears page</a>
+	<button type="button">Add to list</button>
+
+	<label><input type="checkbox"> Plums</label>
+	<label><input type="radio" name="q2"> Often</label>
+	<a href="https://example.com/fruit/plums">Plums page</a>
+	<button type="button">Add to list</button>
+
+	<label><input type="checkbox"> Figs</label>
+	<label><input type="radio" name="q2"> Never</label>
+	<span></span>
+	<span></span>
+</div>
+<div id="clicked">Buttons clicked: 0</div>
+
+<script>
+	const issues = [
+		['Lasso picks the wrong links', 'alice', 3], ['Tabs open in the wrong order', 'bob', 0], ['Options page is blank', 'alice', 12],
+		['Checkboxes are not toggled', 'carol', 1], ['Copy as Markdown', 'bob', 0], ['Selection stops at an iframe', 'carol', 5],
+	];
+	for(let [i, [title, author, comments]] of issues.entries())
+		document.getElementById('issues').insertAdjacentHTML('beforeend', `
+			<div class="row">
+				<div>
+					<a class="title" href="https://example.com/issues/${i + 1}">${title}</a><br>
+					<span class="meta">#${i + 1} opened by <a href="https://example.com/issues?author=${author}">${author}</a></span>
+				</div>
+				${comments ? `<a class="count" href="https://example.com/issues/${i + 1}#comments">${comments}</a>` : ''}
+			</div>`);
+
+	let clicks = 0;
+	for(let button of document.querySelectorAll('.form button'))
+		button.addEventListener('click', () => document.getElementById('clicked').textContent = `Buttons clicked: ${++clicks}`);
+</script>
+</body>
+</html>

@@ -14,6 +14,9 @@ let SvgOverlay;
 /** @type {Number}            The bitmask of modifier keys for the last mouse move event */
 let LastModifierKeys;
 
+/** A press of Prefs.SwitchGroupKey released within this many ms is a tap, a longer one is held (Alt held selects links of every size) */
+const KEY_TAP_MS = 500;
+
 /**
  * Returns true if the URL matches one of the site patterns in the list, one pattern per line:
  *    example.com              the host and all of its subdomains
@@ -146,7 +149,10 @@ class EventHandler {
 	 */
 	onMouseMove(e) {
 		this.LastMouseEvent = AddModsToEvent(e);
-		LastModifierKeys    = e.mods;
+		this.MouseMods      = e.mods;
+
+		// Alt held selects links of every size, but not while its press may still be a tap that switches groups (see onKeyHeld())
+		LastModifierKeys = Prefs.SwitchGroupKey == 'Alt' && this.IsKeyTap() ? e.mods & ~ALT : e.mods;
 	}
 
 	/**
@@ -200,17 +206,70 @@ class EventHandler {
 		if(e.key == 'Escape') {
 			this.EndDrag(e);
 			e.stop();
+		} else if(e.key == Prefs.SwitchGroupKey) {
+			// Auto-repeat keeps the time of the first press.  Kept from the browser, as is the release: Alt alone shows Firefox's menu bar
+			if(!e.repeat) {
+				this.KeyDownAt     = Date.now();
+				this.KeyTapStopped = false;
+				clearTimeout(this.KeyHeldTimer);
+				this.KeyHeldTimer = setTimeout(() => this.onKeyHeld(), KEY_TAP_MS);
+			}
+			e.preventDefault();
+		} else if(!e.repeat && this.KeyDownAt !== undefined) {
+			// Another key: a shortcut, not a tap, so the switch key counts as held (not the auto-repeat of a key held from before)
+			this.KeyTapStopped = true;
+			this.onKeyHeld();
 		}
 	}
 
 	/**
+	 * A tap of Prefs.SwitchGroupKey, a press and release during the drag, acts upon the next group of elements in the lasso.
+	 *	A release after the drag (the key was held at its end) is only kept from the browser.
+	 *
 	 * @param {KeyboardEvent} e
 	 */
 	onKeyUp(e) {
-//		e = AddModsToEvent(e);
+		if(!this.Dragging) {
+			// Kept after the drag for the first key release only, in case the release of the switch key never comes here (focus lost)
+			document.removeEventListener('keyup', this.onKeyUp, true);
+			if(e.key == Prefs.SwitchGroupKey && this.KeyDownAt !== undefined)
+				e.preventDefault();
+			delete this.KeyDownAt;
+			return;
+		}
+		if(e.key != Prefs.SwitchGroupKey || this.KeyDownAt === undefined)
+			return;
 
-//		if(this.CurrentSelection.IsLargeEnoughToActivate())
-//			e.stop();
+		let tapped = this.IsKeyTap();
+
+		clearTimeout(this.KeyHeldTimer);
+		delete this.KeyDownAt;
+		e.preventDefault();
+		if(tapped)
+			this.ElemIndex.SwitchGroup(this.SelectedElements);
+	}
+
+	/**
+	 * The switch key is held longer than a tap, or still at the mouse release: the modifier keys of the last mouse move count in full
+	 *	again, ie: Alt held selects links of every size, as it did before its press could become a tap
+	 */
+	onKeyHeld() {
+		clearTimeout(this.KeyHeldTimer);
+		if(this.MouseMods === undefined || LastModifierKeys === this.MouseMods)
+			return;
+
+		LastModifierKeys = this.MouseMods;
+		if(this.ElemIndex.LastDragDims)
+			pub(ElementsSelected, this.ElemIndex.Search(this.ElemIndex.LastDragDims));
+	}
+
+	/**
+	 * Whether Prefs.SwitchGroupKey is down since the drag, not long enough to be held and with no other key pressed since
+	 *
+	 * @returns {boolean}
+	 */
+	IsKeyTap() {
+		return this.KeyDownAt !== undefined && !this.KeyTapStopped && Date.now() - this.KeyDownAt < KEY_TAP_MS;
 	}
 
 	/**
@@ -229,8 +288,11 @@ class EventHandler {
 	 */
 	BeginDrag(e) {
 		this.Dragging = true;
+		delete this.KeyDownAt;
+		delete this.MouseMods;
 		this.SetContextMenuShown(false);
 		this.FirstInit();
+		delete this.ElemIndex.ChosenGroup;	// Each drag starts with the default group, also after Shift+Escape (no DragCompleted)
 		let [clientWidth, clientHeight] = GetClientDims();
 		this.MousePos = { clientX: e.clientX, clientY: e.clientY };
 		this.CurrentSelection.SetOrigin(
@@ -329,9 +391,13 @@ class EventHandler {
 		this.Dragging = false;
 		//noinspection JSVoidFunctionReturnValueUsed
 		this.mmTimer = clearInterval(this.mmTimer);
+		clearTimeout(this.KeyHeldTimer);
 
 		switch(e.type) {
 			case 'mouseup':
+				// The switch key held at the release is no tap any more: Alt held acts on links of every size
+				if(this.KeyDownAt !== undefined)
+					this.onKeyHeld();
 				if(this.CurrentSelection.IsLargeEnoughToActivate()) {
 					if(Prefs.ActivateMouseButton == RMB)	// Only a right-button release brings a context menu, else this would stop the next one
 						this.StopNextContextMenu();
@@ -362,6 +428,9 @@ class EventHandler {
 		document.removeEventListener('mouseup', this.onMouseUp, true);
 		document.removeEventListener('mousemove', this.onMouseMove, true);
 		document.removeEventListener('keydown', this.onKeyDown, true);
+		// The switch key still held: onKeyUp() keeps its release from the browser too (Firefox shows its menu bar on a release of Alt)
+		if(this.KeyDownAt === undefined)
+			document.removeEventListener('keyup', this.onKeyUp, true);
 
 //		if(document.releaseCapture)
 //			document.releaseCapture();

@@ -102,6 +102,13 @@ describe('markup matches the code', () => {
 		expect(values).toEqual([run('NONE'), run('CTRL'), run('ALT'), run('CTRL | ALT'), run('SHIFT'), run('CTRL | SHIFT'), run('ALT | SHIFT'), run('CTRL | ALT | SHIFT')].sort());
 	});
 
+	test('SwitchGroupKey options are the KeyboardEvent.key names the drag compares, and off; the default is one of them', () => {
+		let values = Array.from(el('SwitchGroupKey').options).map(o => o.value);
+
+		expect(values).toEqual(['Alt', 'Shift', 'Control', '']);
+		expect(values).toContain(run('DefaultPrefs.SwitchGroupKey'));
+	});
+
 	test('DefaultAction options are OPEN_LINKS, COPY_LINKS, OPEN_IN_WINDOW, BOOKMARK_LINKS and OPEN_IN_SEPARATE_WINDOWS', () => {
 		let expected = [run('OPEN_LINKS'), run('COPY_LINKS'), run('OPEN_IN_WINDOW'), run('BOOKMARK_LINKS'), run('OPEN_IN_SEPARATE_WINDOWS')];
 		expect(Array.from(el('DefaultAction').options).map(o => Number(o.value)).sort()).toEqual(expected.sort());
@@ -169,6 +176,14 @@ describe('saving preferences', () => {
 		await flush();
 
 		expect(stored().OpenTabs).toBe(run('TABS_OPEN_END'));
+	});
+
+	test('"no key" for switching groups is saved as an empty key, not left at the default', async () => {
+		el('SwitchGroupKey').value = '';
+		change(el('SwitchGroupKey'));
+		await flush();
+
+		expect(stored().SwitchGroupKey).toBe('');
 	});
 
 	test('a checkbox with data-checked/data-unchecked saves those values: checking "Use local storage" moves the settings to local', async () => {

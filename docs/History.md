@@ -1,5 +1,8 @@
 Unreleased
 ==========
+* Selection: tap Alt while selecting to switch to the next group of elements, eg: from the titles of a list to the smaller author links, then to the buttons, checkboxes or radio buttons. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. After a switch the counter shows which group of how many, eg: 3 Links (2/3). Holding Alt still selects links of every size, as before; only a press shorter than half a second now switches. The key can be Shift or Control instead, or none (Advanced)
+* Fixed: radio buttons were not highlighted when the selection acted on them
+* Fixed: of several links to the same page, the selection highlighted only one, so eg: an author named in each row looked selected in one row only. Each of them is highlighted now, except a picture or a number (a thumbnail, an avatar, a duration) next to a link to the same page that shows words (#613)
 * Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
 * Fixed: a press of the mouse button that does not become a selection, eg: a right-click, no longer puts Snap Links' elements into the page for as long as the button is held. Some web editors saved them into the text (#355)
 * Fixed: links opened from a tab in a tab group open in that group, as a middle-clicked link does (#528)

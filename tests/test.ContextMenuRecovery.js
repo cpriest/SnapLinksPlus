@@ -63,6 +63,8 @@ function createEventHandlerTestHarness({
 		ElementsSelected: 'ElementsSelected',
 		setInterval:      jest.fn().mockReturnValue(1),
 		clearInterval:    jest.fn(),
+		setTimeout:       jest.fn().mockReturnValue(2),
+		clearTimeout:     jest.fn(),
 	});
 	return {
 		selectionRectangle, actionHandler, console, runtime,
@@ -79,6 +81,7 @@ function createEventHandlerTestHarness({
 			this.eventHandler.FirstInit = () => {
 				this.eventHandler.CurrentSelection = selectionRectangle;
 				this.eventHandler.ActionHandler = actionHandler;
+				this.eventHandler.ElemIndex = {};
 			};
 		},
 		dispatchPageEvent(type, properties = {}) {

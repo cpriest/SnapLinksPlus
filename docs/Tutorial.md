@@ -61,6 +61,11 @@ To get the rules of 3.2.1 and earlier, turn on "Use legacy element targeting rul
 with the greatest font size and filter out the rest.<br>
 <br>
 This can be over-ridden by holding down alt while dragging
-or disabling in options.
+or disabling in options.<br>
+<br>
+To act on another group instead, tap Alt (press and release it within half a second) while dragging: the selection switches to the
+next group, the smaller links, then the buttons, checkboxes or radio buttons, and back to the first. A group is the links of one font
+size, the buttons of one font size, the checkboxes, or the radio buttons. After a switch the counter shows which group of how many,
+eg: 3 Links (2/3). Hold Alt longer for every size, as above. The key can be Shift or Control instead, or none, in the Advanced options.
 
 <a href="http://www.google.com">Google</a>, <a style="font-weight: bold;" href="http://wikipedia.com">Wikipedia</a>
