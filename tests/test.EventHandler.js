@@ -274,6 +274,327 @@ describe('during the drag', () => {
 	});
 });
 
+describe('a tap of a key switches to the next group: smaller links, then other kinds (SwitchGroupKey)', () => {
+	/** a, b are titles (font score 1650), u1, u2 their authors in smaller text (1240), all in the upper band */
+	const Authors = { u1: [135, 100, 150, 160], u2: [135, 300, 150, 360] };
+
+	const keyEvent = (type, k, init = {}) => {
+		let e = new KeyboardEvent(type, { bubbles: true, cancelable: true, key: k, ...init });
+		document.body.dispatchEvent(e);
+		return e;
+	};
+	const tap   = (k) => [keyEvent('keydown', k, { altKey: k == 'Alt' }), keyEvent('keyup', k)];
+	const label = () => container().querySelector('.SL_SelectionLabel').textContent;
+	const urls  = () => sent().map(msg => msg.tUrls);
+
+	async function setup(stores) {
+		for(let id of Object.keys(Authors)) {
+			els[id] = Object.assign(document.createElement('a'), { id, href: `http://x.test/${id}`, textContent: 'author' });
+			document.body.appendChild(els[id]);
+			place(els[id], Authors[id]);
+		}
+		stubHitTesting({ ...Layout, ...Authors }, els);
+		if(stores) {
+			cleanup();
+			cleanup = trackListeners();
+			await load(stores);
+		}
+		// Font scores come from layout, which jsdom has not
+		run('RectMapper.prototype.GetFontScore = (el) => ({ a: 1650, b: 1650, u1: 1240, u2: 1240 })[el.id] || 1000');
+	}
+
+	afterEach(() => Object.keys(Authors).forEach(id => els[id].remove()));
+
+	test('a tap of Alt selects the smaller links, the label shows which group of how many', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		expect(label()).toBe('2 Links');
+
+		tap('Alt');
+		expect(label()).toBe('2 Links (2/2)');
+
+		up(450, 200);
+		expect(urls()).toEqual([['http://x.test/u1', 'http://x.test/u2']]);
+	});
+
+	test('a tap after the last group goes back to the first', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		tap('Alt');
+		tap('Alt');
+		expect(label()).toBe('2 Links (1/2)');
+
+		up(450, 200);
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('the chosen group stays while the lasso changes, the next drag starts with the largest again', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		tap('Alt');
+		move(460, 210);
+		up(460, 210);
+		drag([50, 50], [450, 200]);
+
+		expect(urls()).toEqual([['http://x.test/u1', 'http://x.test/u2'], ['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('other kinds are groups too: from the checkboxes (the most) to the links of each size, and back', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 330);
+		expect(label()).toBe('3 Checkboxes');
+
+		tap('Alt');
+		expect(label()).toBe('2 Links (1/3)');
+		tap('Alt');
+		expect(label()).toBe('2 Links (2/3)');
+		tap('Alt');
+		expect(label()).toBe('3 Checkboxes (3/3)');
+	});
+
+	test('Alt and its release are kept from the browser during the drag, so Firefox does not show its menu bar', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		let [press, release] = tap('Alt');
+
+		expect(press.defaultPrevented).toBe(true);
+		expect(release.defaultPrevented).toBe(true);
+
+		up(450, 200);
+		expect(tap('Alt')[1].defaultPrevented).toBe(false);
+	});
+
+	test('Alt still held when the mouse button is released: its release is kept from the browser too, once, and switches nothing', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		keyEvent('keydown', 'Alt', { altKey: true });
+		up(450, 200, { altKey: true });
+
+		expect(keyEvent('keyup', 'Alt').defaultPrevented).toBe(true);
+		expect(tap('Alt')[1].defaultPrevented).toBe(false);
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('Alt pressed, the mouse moved during the tap time, then released with Alt still down: links of every size, as before', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		keyEvent('keydown', 'Alt', { altKey: true });
+		move(460, 210, { altKey: true });
+		expect(label()).toBe('2 Links');
+
+		up(460, 210, { altKey: true });
+
+		expect(urls().map(list => list.sort())).toEqual([['http://x.test/a', 'http://x.test/b', 'http://x.test/u1', 'http://x.test/u2']]);
+	});
+
+	test('Alt pressed, then another key (Ctrl to copy), then released with Alt still down: links of every size, Alt\'s release kept', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		keyEvent('keydown', 'Alt', { altKey: true });
+		move(460, 210, { altKey: true });
+		keyEvent('keydown', 'Control', { altKey: true, ctrlKey: true });
+		up(460, 210, { altKey: true, ctrlKey: true });
+
+		expect(sent()).toEqual([expect.objectContaining({ Action: run('COPY_TO_CLIPBOARD') })]);
+		expect(sent()[0].tUrls.sort()).toEqual(['http://x.test/a', 'http://x.test/b', 'http://x.test/u1', 'http://x.test/u2']);
+		expect(keyEvent('keyup', 'Alt').defaultPrevented).toBe(true);
+	});
+
+	test('Alt held past the tap time shows every size without another mouse move', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		keyEvent('keydown', 'Alt', { altKey: true });
+		move(460, 210, { altKey: true });
+		expect(label()).toBe('2 Links');
+
+		jest.advanceTimersByTime(500);
+		expect(label()).toBe('4 Links');
+	});
+
+	test('a release of Alt that never reaches the page after the drag: the first key release ends the wait for it', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		keyEvent('keydown', 'Alt', { altKey: true });
+		up(450, 200, { altKey: true });
+
+		expect(keyEvent('keyup', 'x').defaultPrevented).toBe(false);
+		expect(keyEvent('keyup', 'Alt').defaultPrevented).toBe(false);
+	});
+
+	test('auto-repeated presses of Alt are still one tap', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		keyEvent('keydown', 'Alt', { altKey: true });
+		keyEvent('keydown', 'Alt', { altKey: true, repeat: true });
+		keyEvent('keyup', 'Alt');
+
+		expect(label()).toBe('2 Links (2/2)');
+	});
+
+	test('holding Alt is not a tap: it selects every size, as before', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		keyEvent('keydown', 'Alt', { altKey: true });
+		jest.advanceTimersByTime(600);
+		move(460, 210, { altKey: true });
+		expect(label()).toBe('4 Links');
+
+		keyEvent('keyup', 'Alt');
+		expect(label()).toBe('4 Links');
+	});
+
+	test('a mouse move during a tap of Alt does not show every size for a moment', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		keyEvent('keydown', 'Alt', { altKey: true });
+		move(460, 210, { altKey: true });
+		expect(label()).toBe('2 Links');
+
+		keyEvent('keyup', 'Alt');
+		expect(label()).toBe('2 Links (2/2)');
+	});
+
+	test('another key between the press and the release of Alt makes it a shortcut, not a tap', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		keyEvent('keydown', 'Alt', { altKey: true });
+		keyEvent('keydown', 'Tab', { altKey: true });
+		keyEvent('keyup', 'Alt');
+
+		expect(label()).toBe('2 Links');
+	});
+
+	test('the auto-repeat of a key held from before, eg: the activation modifier, does not cancel a tap', async () => {
+		await setup({ sync: { ActivateModifiers: 4 } });
+		down(50, 50, { shiftKey: true });
+		move(450, 200, { shiftKey: true });
+
+		keyEvent('keydown', 'Alt', { altKey: true, shiftKey: true });
+		keyEvent('keydown', 'Shift', { altKey: true, shiftKey: true, repeat: true });
+		keyEvent('keyup', 'Alt', { shiftKey: true });
+
+		expect(label()).toBe('2 Links (2/2)');
+	});
+
+	test('a tap before the lasso shows does nothing', async () => {
+		await setup();
+		down(50, 50);
+		tap('Alt');
+		move(450, 200);
+		up(450, 200);
+
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('SwitchGroupKey sets the key: with Shift, Alt does not switch and Shift does', async () => {
+		await setup({ sync: { SwitchGroupKey: 'Shift' } });
+		down(50, 50);
+		move(450, 200);
+
+		tap('Alt');
+		expect(label()).toBe('2 Links');
+
+		tap('Shift');
+		expect(label()).toBe('2 Links (2/2)');
+	});
+
+	test('with Shift as the key, Shift held at the release still reverses the order and does not switch', async () => {
+		await setup({ sync: { SwitchGroupKey: 'Shift' } });
+		down(50, 50);
+		move(450, 200);
+		keyEvent('keydown', 'Shift', { shiftKey: true });
+		up(450, 200, { shiftKey: true });
+		keyEvent('keyup', 'Shift');
+
+		expect(urls()).toEqual([['http://x.test/b', 'http://x.test/a']]);
+	});
+
+	test('releasing the modifier that started the drag is not a tap', async () => {
+		await setup({ sync: { SwitchGroupKey: 'Shift', ActivateModifiers: 4 } });
+		down(50, 50, { shiftKey: true });
+		move(450, 200, { shiftKey: true });
+		keyEvent('keyup', 'Shift');
+
+		expect(label()).toBe('2 Links');
+	});
+
+	test('with Control as the key, a tap switches and Control held at the release still copies', async () => {
+		await setup({ sync: { SwitchGroupKey: 'Control' } });
+		down(50, 50);
+		move(450, 200);
+		tap('Control');
+		expect(label()).toBe('2 Links (2/2)');
+
+		keyEvent('keydown', 'Control', { ctrlKey: true });
+		up(450, 200, { ctrlKey: true });
+
+		expect(sent()).toEqual([expect.objectContaining({ Action: run('COPY_TO_CLIPBOARD'), tUrls: ['http://x.test/u1', 'http://x.test/u2'] })]);
+	});
+
+	test('a tap when the lasso holds one group changes nothing', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 125);
+		expect(label()).toBe('2 Links');
+
+		tap('Alt');
+		expect(label()).toBe('2 Links');
+	});
+
+	test('the chosen group stays when the page scrolls during the drag', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		tap('Alt');
+
+		document.documentElement.dispatchEvent(new Event('scroll'));
+		expect(label()).toBe('2 Links (2/2)');
+	});
+
+	test('Shift+Escape, which ends a drag but keeps the lasso shown (for debugging), does not carry the group into the next drag', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		tap('Alt');
+		keyEvent('keydown', 'Escape', { shiftKey: true });
+		up(450, 200);
+
+		drag([50, 50], [460, 210]);
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('an empty SwitchGroupKey turns switching off and leaves Alt alone', async () => {
+		await setup({ sync: { SwitchGroupKey: '' } });
+		down(50, 50);
+		move(450, 200);
+
+		let [press, release] = tap('Alt');
+
+		expect(label()).toBe('2 Links');
+		expect([press.defaultPrevented, release.defaultPrevented]).toEqual([false, false]);
+	});
+});
+
 describe('finishing the drag', () => {
 	test('removes the lasso and its style from the page', () => {
 		drag([50, 50], [450, 200]);

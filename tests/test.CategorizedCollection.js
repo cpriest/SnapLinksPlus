@@ -239,6 +239,104 @@ describe('font score filtering', () => {
 	});
 });
 
+describe('groups to switch between during a drag (SwitchGroupKey)', () => {
+	/** Issue titles and their authors (links of two sizes), a label button, a checkbox and a radio button */
+	const Markup = '<a id="t1" href="/t1" data-score="1650">Title one</a><a id="u1" href="/u1" data-score="1240">author</a>' +
+		'<a id="t2" href="/t2" data-score="1650">Title two</a><a id="u2" href="/u2" data-score="1240">author</a>' +
+		'<button id="b1" data-score="1440">enhancement</button><input type="checkbox" id="c1"><input type="radio" id="r1">';
+
+	/** A group to choose, eg: 'Links 1240', with its category */
+	const group  = (key) => ({ Key: key, Type: ['Links', 'Clickable', 'Checkboxes', 'Radio Buttons'].find(type => key.startsWith(type)) });
+	const choose = (key) => new(run('CategorizedCollection'))(build(Markup), key && group(key));
+	const keys   = (c) => c.Groups.map(g => g.Key);
+
+	beforeEach(() => {
+		useScores();
+		run('Prefs.DisableFontWeightFiltering = false');
+	});
+
+	test('are each kind at each font size: kinds in order, the largest font first', () => {
+		expect(keys(choose())).toEqual(['Links 1650', 'Links 1240', 'Clickable 1440', 'Checkboxes', 'Radio Buttons']);
+	});
+
+	test('by default the largest links are acted upon, as before', () => {
+		let c = choose();
+
+		expect(c.GroupKey).toBe('Links 1650');
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+		expect(c.NextGroup).toEqual(group('Links 1240'));
+	});
+
+	test('the chosen group of smaller links is acted upon, the larger ones are filtered', () => {
+		let c = choose('Links 1240');
+
+		expect(c.GreatestType).toBe(run('CT_LINKS'));
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2']);
+		expect(ElementsOf(c.Links)).toEqual(['u1', 'u2']);
+		expect(ElementsOf(c.FilteredLinks)).toEqual(['t1', 't2']);
+		expect(c.NextGroup).toEqual(group('Clickable 1440'));
+	});
+
+	test.each([
+		['Clickable 1440', 'CT_CLICKABLE', ['b1']],
+		['Checkboxes', 'CT_CHECKBOXES', ['c1']],
+		['Radio Buttons', 'CT_RADIOBUTTONS', ['r1']],
+	])('the chosen group %s is acted upon, although links outnumber it', (key, type, ids) => {
+		let c = choose(key);
+
+		expect(c.GreatestType).toBe(run(type));
+		expect(ElementsOf(c.ActOn)).toEqual(ids);
+		expect(c.Counts.get(run(type))).toBe(ids.length);
+	});
+
+	test('after the last group comes the first', () => {
+		expect(choose('Radio Buttons').NextGroup).toEqual(group('Links 1650'));
+	});
+
+	test('a chosen group the lasso does not hold falls back to the largest of its kind', () => {
+		let c = choose('Links 900');
+
+		expect(c.GroupKey).toBe('Links 1650');
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+	});
+
+	test('with Alt held a group is a whole kind', () => {
+		run('LastModifierKeys = ALT');
+
+		expect(keys(choose())).toEqual(['Links', 'Clickable', 'Checkboxes', 'Radio Buttons']);
+		expect(ElementsOf(choose('Links').ActOn)).toEqual(['t1', 'u1', 't2', 'u2']);
+	});
+
+	test('with font filtering off (DisableFontWeightFiltering) a group is a whole kind', () => {
+		run('Prefs.DisableFontWeightFiltering = true');
+
+		expect(keys(choose())).toEqual(['Links', 'Clickable', 'Checkboxes', 'Radio Buttons']);
+	});
+
+	test('a chosen group stays with its kind when Alt is pressed or released, which changes the groups', () => {
+		run('LastModifierKeys = ALT');
+		let held = choose('Clickable 1440');
+
+		run('LastModifierKeys = 0');
+		let released = choose('Clickable');
+
+		expect([held.GroupKey, held.GreatestType]).toEqual(['Clickable', run('CT_CLICKABLE')]);
+		expect([released.GroupKey, released.GreatestType]).toEqual(['Clickable 1440', run('CT_CLICKABLE')]);
+	});
+
+	test('the groups work the same with the legacy targeting rules (LegacyElementTargeting)', () => {
+		run('Prefs.LegacyElementTargeting = true');
+
+		expect(keys(choose())).toEqual(['Links 1650', 'Links 1240', 'Clickable 1440', 'Checkboxes', 'Radio Buttons']);
+		expect(ElementsOf(choose('Links 1240').ActOn)).toEqual(['u1', 'u2']);
+	});
+
+	test('an empty collection has no groups', () => {
+		expect(make().Groups).toEqual([]);
+		expect(make().NextGroup).toBeUndefined();
+	});
+});
+
 describe('controls of the page itself are never selected', () => {
 	test.each([
 		['opens a menu (aria-haspopup)', '<button id="x" aria-haspopup="menu">Options</button>'],

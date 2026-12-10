@@ -192,6 +192,7 @@ class ElementIndexer {
 		sub(DragCompleted, (data) => {
 			delete this._Elements;
 			delete this.LastDragDims;
+			delete this.ChosenGroup;
 		});
 		// The page grew or shrank during the drag, eg: it loaded more results as it scrolled (#141): query it again
 		sub(DocSizeChanged, (data) => {
@@ -413,6 +414,19 @@ class ElementIndexer {
 		if(rr)
 			rr.report(Matches.size);
 
-		return new CategorizedCollection(Matches);
+		return new CategorizedCollection(Matches, this.ChosenGroup);
+	}
+
+	/**
+	 * Acts upon the next group of the lasso's elements (see CategorizedCollection.Groups) for the rest of this drag, see Prefs.SwitchGroupKey
+	 *
+	 * @param {CategorizedCollection} Elements    The elements the lasso holds now
+	 */
+	SwitchGroup(Elements) {
+		if(!this.LastDragDims || !Elements || Elements.Groups.length < 2)
+			return;
+
+		this.ChosenGroup = Elements.NextGroup;
+		pub(ElementsSelected, this.Search(this.LastDragDims));
 	}
 }

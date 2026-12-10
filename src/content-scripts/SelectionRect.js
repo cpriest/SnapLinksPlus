@@ -225,17 +225,23 @@ class SelectionRect {
 	}
 
 	/**
-	 * Sets the label for the rect to the number of elements the action will act upon, eg: "3 Links" or "2 Checkboxes"
+	 * Sets the label for the rect to the number of elements the action will act upon, eg: "3 Links" or "2 Checkboxes".
+	 *	After the user switched groups during the drag (Prefs.SwitchGroupKey), also which group of how many, eg: "3 Links (2/4)"
 	 *
 	 * @param {CategorizedCollection} Elements    The selected elements, links are counted once per page (see UniqueLinks())
 	 *
 	 * @returns {SelectionRect}
 	 */
 	SetCounter(Elements) {
-		let type  = Elements.GreatestType || CT_LINKS,
-			count = type == CT_LINKS ? UniqueLinks(Elements.Links).length : Elements.Counts.get(type);
+		let type   = Elements.GreatestType || CT_LINKS,
+			count  = type == CT_LINKS ? UniqueLinks(Elements.Links).length : Elements.Counts.get(type),
+			groups = Elements.Groups || [],
+			label  = `${count} ${type}`;
 
-		this.elRect.firstElementChild.textContent = `${count} ${type}`;
+		if(Elements.ChosenGroup !== undefined && groups.length > 1)
+			label += ` (${groups.findIndex(group => group.Key === Elements.GroupKey) + 1}/${groups.length})`;
+
+		this.elRect.firstElementChild.textContent = label;
 
 		return this.AlignCounter();
 	}
