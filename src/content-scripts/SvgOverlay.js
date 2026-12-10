@@ -115,12 +115,10 @@ class SvgOverlayMgr {
 	Highlight(Elements) {
 		let tElems       = Array.isArray(Elements) ? Elements : (Prefs.LegacyElementTargeting ? Elements.All : Elements.ActOn) || [],
 			tPrevElems   = this.HighlightedElements,
-			tUnhighlight = tPrevElems.filter(
-				(elem) => { return !tElems.includes(elem); },
-			),
-			tHighlight   = tElems.filter(
-				(elem) => { return !tPrevElems.includes(elem); },
-			),
+			Now          = new Set(tElems),
+			Before       = new Set(tPrevElems),
+			tUnhighlight = tPrevElems.filter(elem => !Now.has(elem)),	// Sets, not includes(): thousands of links on a long list
+			tHighlight   = tElems.filter(elem => !Before.has(elem)),
 			offset       = { x: window.scrollX, y: window.scrollY },
 			style        = this.style;
 

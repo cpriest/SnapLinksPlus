@@ -97,13 +97,17 @@ describe('Highlight', () => {
 		expect(rects()).toEqual([[10, 10, 100, 20]]);
 	});
 
-	test('highlights one link to each page', () => {
-		let again = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a' }));
-		place(again, [300, 0, 320, 40]);
+	test('highlights each link to a page, but not a picture or a number next to a link to it that shows words: a thumbnail next to its title (#613)', () => {
+		els.a.textContent = 'Title';
+		els.c.textContent = 'Other';
+		let thumb = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a', textContent: '12:34' })),
+			again = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a', textContent: 'Title' }));
+		place(thumb, [300, 0, 320, 40]);
+		place(again, [400, 0, 420, 40]);
 
-		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, again, els.c]));
+		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, thumb, again, els.c]));
 
-		expect(rects()).toEqual([[10, 10, 100, 20], [0, 200, 50, 20]]);
+		expect(rects()).toEqual([[10, 10, 100, 20], [0, 200, 50, 20], [0, 400, 40, 20]]);
 	});
 
 	test('with LegacyElementTargeting, highlights every selected element, as in 3.2.1 and earlier', () => {

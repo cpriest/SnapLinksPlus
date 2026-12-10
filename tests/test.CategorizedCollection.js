@@ -17,6 +17,12 @@ const build = (html) => {
 	return Array.from(document.body.children);
 };
 
+/** Gives an element (or the one a selector finds) a size, jsdom has no layout */
+const sized = (elem, width, height) => {
+	elem = typeof elem == 'string' ? document.querySelector(elem) : elem;
+	elem.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height });
+};
+
 /** Font scores are normally computed from layout, tests drive them through data-score */
 const useScores = () => run('ElemDocRects = { GetFontScore: (el) => Number(el.dataset.score) }');
 
@@ -414,7 +420,7 @@ describe('controls of the page itself are never selected', () => {
 });
 
 describe('ActOn', () => {
-	test('is one link to each page when links are acted upon: the one showing the most text, a title rather than its thumbnail', () => {
+	test('of links, leaves out a picture or a number next to a link to the same page that shows words: a title rather than its thumbnail', () => {
 		let c = make(build('<a id="v1" href="/1"><img src="t.jpg">12:34</a><a id="t1" href="/1">Video one</a><a id="t2" href="/2">Two</a><input type="checkbox">'));
 
 		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
@@ -424,6 +430,66 @@ describe('ActOn', () => {
 		let c = make(build('<a id="a" href="/a">A</a><a id="b" href="/b">A much longer title</a><a id="c" href="/c">C</a>'));
 
 		expect(ElementsOf(c.ActOn)).toEqual(['a', 'b', 'c']);
+	});
+
+	test('is every link to a page that shows words, eg: an author named in each row, which looked unselected otherwise', () => {
+		let c = make(build('<a id="u1" href="/u/alice">alice</a><a id="u2" href="/u/bob">bob</a><a id="u3" href="/u/alice">alice</a><a id="u4" href="/u/alice">alice</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2', 'u3', 'u4']);
+	});
+
+	test('a link that shows more words does not take the box of the others to the same page', () => {
+		let c = make(build('<a id="u1" href="/u/alice">alice</a><a id="u2" href="/u/alice">alice (admin)</a><a id="u3" href="/u/alice">Alice</a>' +
+			'<a id="r" href="/1">Read more</a><a id="t" href="/1">Hi</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2', 'u3', 'r', 't']);
+	});
+
+	test('a short title keeps its box next to a longer duration or count to the same page', () => {
+		let c = make(build('<a id="d" href="/1">12:34</a><a id="t" href="/1">Hi</a><a id="n" href="/1">1.2K</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t']);
+	});
+
+	test('links to a page that all show no words keep their box: the same avatar in each row', () => {
+		let c = make(build('<a id="a1" href="/u/alice"><img src="a.png"></a><a id="t1" href="/1">One</a><a id="a2" href="/u/alice"><img src="a.png"></a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['a1', 't1', 'a2']);
+	});
+
+	test('a picture with words over it gets no box next to a link to the same page with words only: a thumbnail that says "Now playing" (YouTube)', () => {
+		let elems = build('<a id="v1" href="/1"><img src="t.jpg"><span>4:48</span><span>Now playing</span></a><a id="t1" href="/1">Hi</a>' +
+			'<a id="v2" href="/2"><img src="t.jpg">LIVE</a>');
+		sized('#v1 img', 168, 94);
+		sized('#v2 img', 168, 94);
+
+		expect(ElementsOf(make(elems).ActOn)).toEqual(['t1', 'v2']);
+	});
+
+	test('links to a page that all show a picture and words keep their box: a card with its title in each row', () => {
+		let elems = build('<a id="c1" href="/1"><img src="t.jpg">Title</a><a id="t1" href="/2">One</a><a id="c2" href="/1"><img src="t.jpg">Title</a>' +
+			'<a id="a3" href="/1"><img src="t.jpg"></a>');
+		for(let img of document.querySelectorAll('img'))
+			sized(img, 168, 94);
+
+		expect(ElementsOf(make(elems).ActOn)).toEqual(['c1', 't1', 'c2']);
+	});
+
+	test('an avatar or an emoji in a name is no picture: the name keeps its box next to a mention of the same user', () => {
+		let elems = build('<a id="m" href="/u/alice">@alice</a><a id="u1" href="/u/alice"><img src="a.png">alice</a><a id="u2" href="/u/alice">alice <img src="e.png"></a>');
+		for(let img of document.querySelectorAll('img'))
+			sized(img, 24, 24);
+
+		expect(ElementsOf(make(elems).ActOn)).toEqual(['m', 'u1', 'u2']);
+	});
+
+	test('with SmartDuplicateDetection, links to the same page (eg: a tracking parameter more) are one page, the same as for the action', () => {
+		run('Prefs.SmartDuplicateDetection = true');
+
+		let c = make(build('<a id="v1" href="http://x.test/v?id=1&utm_source=a">12:34</a><a id="t1" href="http://x.test/v?id=1">Video one</a>' +
+			'<a id="t2" href="http://x.test/v?id=1&utm_medium=b">Video one</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
 	});
 
 	test('is the greatest category otherwise', () => {

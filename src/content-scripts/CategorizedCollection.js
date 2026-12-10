@@ -7,6 +7,9 @@ const CT_LINKS        = 'Links',
 		CT_CHECKBOXES   = 'Checkboxes',
 		CT_RADIOBUTTONS = 'Radio Buttons';
 
+// The elements that show a picture, eg: in a link; not an SVG, mostly an icon
+const PICTURES = 'img, picture, video, canvas, input[type="image"]';
+
 /**
  * @typedef {{Key: string, Type: string}}							GroupId			A group's key, eg: 'Links 1640', and its category (a CT_* constant)
  * @typedef {{Key: string, Type: string, Elements: Element[]}}		ElementGroup	Links or clickable elements of one font score, or all checkboxes, or all radio buttons
@@ -66,7 +69,9 @@ class CategorizedCollection {
 	get All() { return this.Links.concat(this.Clickable, this.Checkboxes, this.RadioButtons); }
 
 	/**
-	 * The elements the action acts upon: the greatest category, with one link per URL (the one that shows the most text)
+	 * The elements the action acts upon, as highlighted: the greatest category; of links, those that show their page (see LinkPageKey())
+	 *	best: in words only, else in words over a picture, else at all. So a video's title has a box and its thumbnail, "Now playing"
+	 *	on it or not, and "12:34" have none, while an author named in each row has one in each row (#613)
 	 *
 	 * @returns {Element[]}
 	 */
@@ -76,8 +81,23 @@ class CategorizedCollection {
 		if(this.GreatestType != CT_LINKS)
 			return this.Greatest;
 
-		let Shown = new Set(UniqueLinks([...this.Links].sort((a, b) => this.ShownText(b).length - this.ShownText(a).length)));
+		let Pages = new Map(),
+			Shown = new Set(),
+			Rank  = (elem) => (this.ShowsLabel(elem) ? (this.ShowsPicture(elem) ? 1 : 2) : 0);
 
+		for(let elem of this.Links) {
+			let key = LinkPageKey(elem);
+
+			if(!Pages.has(key))
+				Pages.set(key, []);
+			Pages.get(key).push(elem);
+		}
+		for(let links of Pages.values()) {
+			let ranks = links.length > 1 ? links.map(Rank) : [0],	// The only link to its page needs no rank
+				best  = ranks.reduce((a, b) => Math.max(a, b));
+
+			links.forEach((elem, i) => ranks[i] === best && Shown.add(elem));
+		}
 		return this.Links.filter(elem => Shown.has(elem));
 	}
 
@@ -233,11 +253,25 @@ class CategorizedCollection {
 	 * @return {boolean}
 	 */
 	ShowsContent(elem) {
-		if(this.ShowsText(elem) || elem.querySelector('img, picture, video, canvas, input[type="image"]') !== null)
+		if(this.ShowsText(elem) || elem.querySelector(PICTURES) !== null)
 			return true;
 
 		let { width, height } = elem.getBoundingClientRect();
 		return width > 48 && height > 48;
+	}
+
+	/**
+	 * Whether an element shows a picture larger than an icon: a thumbnail, not an avatar or an emoji in a name
+	 *
+	 * @param {Element} elem	The element being checked
+	 *
+	 * @return {boolean}
+	 */
+	ShowsPicture(elem) {
+		return Array.from(elem.querySelectorAll(PICTURES)).some((pic) => {
+			let { width, height } = pic.getBoundingClientRect();
+			return width > 48 && height > 48;
+		});
 	}
 
 	/**
@@ -252,7 +286,7 @@ class CategorizedCollection {
 	}
 
 	/**
-	 * Whether a button shows a label: a word, not only a count ("17" or "1.2K" next to a like icon)
+	 * Whether an element shows a label: a word, not only a count or a time ("17" or "1.2K" next to a like icon, "12:34")
 	 *
 	 * @param {Element} elem	The element being checked
 	 *
