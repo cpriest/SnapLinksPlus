@@ -73,6 +73,7 @@ class EventHandler {
 		this.onStopContextMenu = this.onStopContextMenu.bind(this);
 		this.onKeyDown         = this.onKeyDown.bind(this);
 		this.onKeyUp           = this.onKeyUp.bind(this);
+		this.onBlur            = this.onBlur.bind(this);
 		this.onMouseDown       = this.onMouseDown.bind(this);
 
 		docElem.addEventListener('scroll', (e) => {
@@ -203,6 +204,12 @@ class EventHandler {
 	 */
 	onKeyDown(e) {
 		e = AddModsToEvent(e);
+		if(!this.Dragging) {
+			// After the drag, the add key still held at its end (see EndDrag()): its auto-repeat is kept from the page too
+			if(this.AddKeyDown && this.IsAddGroupKey(e))
+				e.stop();
+			return;
+		}
 		if(e.key == 'Escape') {
 			this.EndDrag(e);
 			e.stop();
@@ -215,26 +222,52 @@ class EventHandler {
 				this.KeyHeldTimer = setTimeout(() => this.onKeyHeld(), KEY_TAP_MS);
 			}
 			e.preventDefault();
-		} else if(!e.repeat && this.KeyDownAt !== undefined) {
-			// Another key: a shortcut, not a tap, so the switch key counts as held (not the auto-repeat of a key held from before)
-			this.KeyTapStopped = true;
-			this.onKeyHeld();
+		} else {
+			if(!e.repeat && this.KeyDownAt !== undefined) {
+				// Another key, also Prefs.AddGroupKey: a shortcut, not a tap, so the switch key counts as held (not the auto-repeat of a key held from before)
+				this.KeyTapStopped = true;
+				this.onKeyHeld();
+			}
+			if(this.IsAddGroupKey(e)) {
+				// A tap adds the group, held it adds every group (onAddKeyHeld()).  Kept from the page, where it would type or be a shortcut.
+				//	Its auto-repeat is a press while it is down: Firefox on Linux does not always flag it as a repeat
+				if(!e.repeat && !this.AddKeyDown) {
+					this.AddKeyDown  = true;
+					this.AddKeyTimer = setTimeout(() => this.onAddKeyHeld(), KEY_TAP_MS);
+				}
+				e.stop();
+			}
 		}
 	}
 
 	/**
-	 * A tap of Prefs.SwitchGroupKey, a press and release during the drag, acts upon the next group of elements in the lasso.
-	 *	A release after the drag (the key was held at its end) is only kept from the browser.
+	 * A tap of Prefs.SwitchGroupKey, a press and release during the drag, acts upon the next group of elements in the lasso, a tap of
+	 *	Prefs.AddGroupKey adds the group.  A release after the drag (the key was held at its end) is only kept from the page.
 	 *
 	 * @param {KeyboardEvent} e
 	 */
 	onKeyUp(e) {
+		e = AddModsToEvent(e);
 		if(!this.Dragging) {
-			// Kept after the drag for the first key release only, in case the release of the switch key never comes here (focus lost)
-			document.removeEventListener('keyup', this.onKeyUp, true);
-			if(e.key == Prefs.SwitchGroupKey && this.KeyDownAt !== undefined)
+			// The release of a key held at the end of the drag is kept from the page: Alt alone shows Firefox's menu bar, the add key would reach the page
+			if(e.key == Prefs.SwitchGroupKey && this.KeyDownAt !== undefined) {
 				e.preventDefault();
-			delete this.KeyDownAt;
+				delete this.KeyDownAt;
+			}
+			if(this.AddKeyDown && this.IsAddGroupKey(e)) {
+				e.stop();
+				delete this.AddKeyDown;
+			}
+			this.EndKeyWait();
+			return;
+		}
+		if(this.IsAddGroupKey(e)) {
+			if(this.AddKeyTimer)	// Released within the tap time
+				this.ElemIndex.AddGroup(this.SelectedElements);
+			clearTimeout(this.AddKeyTimer);
+			delete this.AddKeyTimer;
+			delete this.AddKeyDown;
+			e.stop();
 			return;
 		}
 		if(e.key != Prefs.SwitchGroupKey || this.KeyDownAt === undefined)
@@ -261,6 +294,47 @@ class EventHandler {
 		LastModifierKeys = this.MouseMods;
 		if(this.ElemIndex.LastDragDims)
 			pub(ElementsSelected, this.ElemIndex.Search(this.ElemIndex.LastDragDims));
+	}
+
+	/**
+	 * Prefs.AddGroupKey is held longer than a tap: every group in the lasso is acted upon, or again the current one alone, and its release adds nothing
+	 */
+	onAddKeyHeld() {
+		this.AddKeyTimer = null;
+		this.ElemIndex.AddAllGroups();
+	}
+
+	/**
+	 * After the drag, the page lost the focus: the release of a key held at the end of the drag goes elsewhere
+	 */
+	onBlur() {
+		if(this.Dragging)
+			return;
+		delete this.KeyDownAt;
+		delete this.AddKeyDown;
+		this.EndKeyWait();
+	}
+
+	/**
+	 * Stops listening to the keyboard after the drag, once no key held at its end is down
+	 */
+	EndKeyWait() {
+		if(this.KeyDownAt !== undefined || this.AddKeyDown)
+			return;
+		document.removeEventListener('keydown', this.onKeyDown, true);
+		document.removeEventListener('keyup', this.onKeyUp, true);
+		window.removeEventListener('blur', this.onBlur);
+	}
+
+	/**
+	 * Whether the key is Prefs.AddGroupKey, in either case (Shift, Caps Lock)
+	 *
+	 * @param {KeyboardEvent} e
+	 *
+	 * @returns {boolean}
+	 */
+	IsAddGroupKey(e) {
+		return Boolean(Prefs.AddGroupKey) && String(e.key).toLowerCase() === Prefs.AddGroupKey.toLowerCase();
 	}
 
 	/**
@@ -292,7 +366,7 @@ class EventHandler {
 		delete this.MouseMods;
 		this.SetContextMenuShown(false);
 		this.FirstInit();
-		delete this.ElemIndex.ChosenGroup;	// Each drag starts with the default group, also after Shift+Escape (no DragCompleted)
+		this.ElemIndex.ResetGroups();	// Each drag starts with the default group, also after Shift+Escape (no DragCompleted)
 		let [clientWidth, clientHeight] = GetClientDims();
 		this.MousePos = { clientX: e.clientX, clientY: e.clientY };
 		this.CurrentSelection.SetOrigin(
@@ -392,6 +466,8 @@ class EventHandler {
 		//noinspection JSVoidFunctionReturnValueUsed
 		this.mmTimer = clearInterval(this.mmTimer);
 		clearTimeout(this.KeyHeldTimer);
+		clearTimeout(this.AddKeyTimer);	// Held at the release, it is no tap
+		delete this.AddKeyTimer;
 
 		switch(e.type) {
 			case 'mouseup':
@@ -427,10 +503,9 @@ class EventHandler {
 
 		document.removeEventListener('mouseup', this.onMouseUp, true);
 		document.removeEventListener('mousemove', this.onMouseMove, true);
-		document.removeEventListener('keydown', this.onKeyDown, true);
-		// The switch key still held: onKeyUp() keeps its release from the browser too (Firefox shows its menu bar on a release of Alt)
-		if(this.KeyDownAt === undefined)
-			document.removeEventListener('keyup', this.onKeyUp, true);
+		// A key still held: onKeyDown() and onKeyUp() keep its auto-repeat and release from the page too (Firefox shows its menu bar on a release of Alt)
+		window.addEventListener('blur', this.onBlur);
+		this.EndKeyWait();
 
 //		if(document.releaseCapture)
 //			document.releaseCapture();

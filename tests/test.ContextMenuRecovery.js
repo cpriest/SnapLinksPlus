@@ -81,7 +81,7 @@ function createEventHandlerTestHarness({
 			this.eventHandler.FirstInit = () => {
 				this.eventHandler.CurrentSelection = selectionRectangle;
 				this.eventHandler.ActionHandler = actionHandler;
-				this.eventHandler.ElemIndex = {};
+				this.eventHandler.ElemIndex = { ResetGroups() {} };
 			};
 		},
 		dispatchPageEvent(type, properties = {}) {

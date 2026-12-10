@@ -343,6 +343,89 @@ describe('groups to switch between during a drag (SwitchGroupKey)', () => {
 	});
 });
 
+describe('groups added to the one acted upon during a drag (AddGroupKey)', () => {
+	const Markup = '<a id="t1" href="/t1" data-score="1650">Title one</a><a id="u1" href="/u1" data-score="1240">author</a>' +
+		'<a id="t2" href="/t2" data-score="1650">Title two</a><a id="u2" href="/u2" data-score="1240">author</a>' +
+		'<button id="b1" data-score="1440">enhancement</button><input type="checkbox" id="c1"><input type="radio" id="r1">';
+
+	const group = (key) => ({ Key: key, Type: ['Links', 'Clickable', 'Checkboxes', 'Radio Buttons'].find(type => key.startsWith(type)) });
+	const make  = (chosen, added = [], all = false) => new(run('CategorizedCollection'))(build(Markup), chosen && group(chosen), added.map(group), all);
+	const types = (c) => c.ActTypes.map(type => run(`[CT_LINKS, CT_CLICKABLE, CT_CHECKBOXES, CT_RADIOBUTTONS]`).indexOf(type));
+
+	beforeEach(() => {
+		useScores();
+		run('Prefs.DisableFontWeightFiltering = false');
+	});
+
+	test('without added groups only the current group is acted upon, as before', () => {
+		let c = make('Links 1240');
+
+		expect(c.ActTypes).toEqual([run('CT_LINKS')]);
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2']);
+		expect(c.AddedCount).toBe(0);
+	});
+
+	test('an added group of the same kind is acted upon with the current one, in page order', () => {
+		let c = make('Links 1240', ['Links 1650']);
+
+		expect(ElementsOf(c.Links)).toEqual(['t1', 'u1', 't2', 'u2']);
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 'u1', 't2', 'u2']);
+		expect(c.FilteredLinks).toEqual([]);
+		expect(c.AddedCount).toBe(1);
+	});
+
+	test('added groups of other kinds are acted upon too, each kind in category order', () => {
+		let c = make('Radio Buttons', ['Checkboxes', 'Links 1650']);
+
+		expect(types(c)).toEqual([0, 2, 3]);
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2', 'c1', 'r1']);
+		expect(ElementsOf(c.Links)).toEqual(['t1', 't2']);
+		expect(c.GreatestType).toBe(run('CT_RADIOBUTTONS'));
+	});
+
+	test('the current group counts as added when it is', () => {
+		let c = make('Links 1650', ['Links 1650']);
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+		expect(c.AddedCount).toBe(1);
+		expect(c.IsAdded(c.Groups[0])).toBe(true);
+		expect(c.IsAdded(c.Groups[1])).toBe(false);
+	});
+
+	test('all groups (AddAll): every element of every kind in the lasso', () => {
+		let c = make(undefined, [], true);
+
+		expect(types(c)).toEqual([0, 1, 2, 3]);
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'b1', 'c1', 'r1']);
+		expect(c.AddAll).toBe(true);
+	});
+
+	test('an added group the lasso does not hold is left out', () => {
+		let c = make('Links 1650', ['Links 900']);
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+		expect(c.AddedCount).toBe(0);
+	});
+
+	test('added groups keep their kind when Alt changes the groups: a size stands for all links, all links for every size', () => {
+		run('LastModifierKeys = ALT');
+		let held = make('Checkboxes', ['Links 1240']);
+
+		run('LastModifierKeys = 0');
+		let released = make('Checkboxes', ['Links']);
+
+		expect(ElementsOf(held.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'c1']);
+		expect(ElementsOf(released.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'c1']);
+	});
+
+	test('an empty collection acts on nothing', () => {
+		let c = new(run('CategorizedCollection'))([], undefined, [group('Links 1650')], true);
+
+		expect(c.ActTypes).toEqual([]);
+		expect(c.ActOn).toEqual([]);
+	});
+});
+
 describe('controls of the page itself are never selected', () => {
 	test.each([
 		['opens a menu (aria-haspopup)', '<button id="x" aria-haspopup="menu">Options</button>'],

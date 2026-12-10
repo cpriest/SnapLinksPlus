@@ -100,6 +100,7 @@ const DefaultPrefs = {
 
 	DisableFontWeightFiltering: false,
 	SwitchGroupKey:             'Alt',	// The KeyboardEvent.key whose tap during a drag acts on the next group of elements (see CategorizedCollection.Groups), '' for none
+	AddGroupKey:                'z',	// The character whose tap during a drag adds the current group to those acted upon, held adds every group, '' for none
 
 	SmartDuplicateDetection: false,	// Treat links that lead to the same page (eg: differ only by #fragment or utm_* parameters) as duplicates
 	SkipVisitedLinks:        false,	// Open only links that are not in the browser history, needs HISTORY_PERMISSION (#475)

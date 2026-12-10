@@ -28,17 +28,24 @@ const PICTURES = 'img, picture, video, canvas, input[type="image"]';
  * @property {ElementGroup[]}		Groups			In category order, the largest font first; a tap of Prefs.SwitchGroupKey moves between them
  * @property {string|undefined}		GroupKey		The key of the group the action acts upon
  * @property {GroupId|undefined}	ChosenGroup		The group the user switched to during this drag, undefined until they do
+ * @property {GroupId[]}			AddedGroups		The groups the user added during this drag (Prefs.AddGroupKey), acted upon with GroupKey's
+ * @property {boolean}				AddAll			The user added every group: all elements of every kind are acted upon
+ * @property {string[]}				ActTypes		The CT_* constants of the kinds the action acts upon, in category order: GreatestType and the added groups'
  */
 class CategorizedCollection {
 	/**
 	 * @param {Element[]|Set} tElems			The elements to categorize
 	 * @param {GroupId}       [ChosenGroup]		The group to act upon (see Groups), or else the largest of its category, when the collection holds one
+	 * @param {GroupId[]}     [AddedGroups]		Groups to act upon as well, those the collection holds
+	 * @param {boolean}       [AddAll]			Act upon every group
 	 */
-	constructor(tElems = [], ChosenGroup = undefined) {
+	constructor(tElems = [], ChosenGroup = undefined, AddedGroups = [], AddAll = false) {
 		if(!tElems || !tElems[Symbol.iterator])
 			throw new TypeError('CategorizedCollection requires an interable for its first parameter.');
 
 		this.ChosenGroup = ChosenGroup;
+		this.AddedGroups = AddedGroups;
+		this.AddAll      = AddAll;
 		this.CategorizeMatches(Array.from(tElems));
 	}
 
@@ -47,7 +54,16 @@ class CategorizedCollection {
 	 *
 	 * @return {Element[]}
 	 */
-	get Greatest() { return this.GreatestType == CT_RADIOBUTTONS ? this.RadioButtons : this[this.GreatestType]; }
+	get Greatest() { return this.ElementsOf(this.GreatestType); }
+
+	/**
+	 * The elements of a category
+	 *
+	 * @param {string} Type    A CT_* constant
+	 *
+	 * @return {Element[]}
+	 */
+	ElementsOf(Type) { return Type == CT_RADIOBUTTONS ? this.RadioButtons : this[Type]; }
 
 	/**
 	 * The group after the one acted upon, the first one after the last
@@ -69,18 +85,29 @@ class CategorizedCollection {
 	get All() { return this.Links.concat(this.Clickable, this.Checkboxes, this.RadioButtons); }
 
 	/**
-	 * The elements the action acts upon, as highlighted: the greatest category; of links, those that show their page (see LinkPageKey())
-	 *	best: in words only, else in words over a picture, else at all. So a video's title has a box and its thumbnail, "Now playing"
-	 *	on it or not, and "12:34" have none, while an author named in each row has one in each row (#613)
+	 * The elements the action acts upon, as highlighted: those of each kind in ActTypes; of links, see ShownLinks()
 	 *
 	 * @returns {Element[]}
 	 */
 	get ActOn() {
-		if(!this.GreatestType)
-			return [];
-		if(this.GreatestType != CT_LINKS)
-			return this.Greatest;
+		return this.ActTypes.flatMap(type => (type == CT_LINKS ? this.ShownLinks() : this.ElementsOf(type)));
+	}
 
+	/**
+	 * The number of groups the user added that the collection holds (see AddedGroups)
+	 *
+	 * @returns {number}
+	 */
+	get AddedCount() { return this.Groups.filter(group => this.IsAdded(group)).length; }
+
+	/**
+	 * Of the links acted upon, those that show their page (see LinkPageKey()) best: in words only, else in words over a picture,
+	 *	else at all. So a video's title has a box and its thumbnail, "Now playing" on it or not, and "12:34" have none, while an
+	 *	author named in each row has one in each row (#613)
+	 *
+	 * @returns {Element[]}
+	 */
+	ShownLinks() {
 		let Pages = new Map(),
 			Shown = new Set(),
 			Rank  = (elem) => (this.ShowsLabel(elem) ? (this.ShowsPicture(elem) ? 1 : 2) : 0);
@@ -162,8 +189,10 @@ class CategorizedCollection {
 		];
 
 		// Links and clickable elements keep their largest font, the first group of their kind
-		this.KeepGroup(this.Groups.find(group => group.Type == CT_LINKS));
-		this.KeepGroup(this.Groups.find(group => group.Type == CT_CLICKABLE));
+		let Every = { [CT_LINKS]: this.Links, [CT_CLICKABLE]: this.Clickable };	// In page order
+
+		for(let type of [CT_LINKS, CT_CLICKABLE])
+			this.KeepGroups(type, this.Groups.filter(group => group.Type == type).slice(0, 1), Every[type]);
 
 		// Pre-calculate greatest count of categorized elements; clickable elements win only when nothing else is selected (#282)
 		let GreatestCount = 0;
@@ -177,15 +206,24 @@ class CategorizedCollection {
 		if(!GreatestCount && this.Clickable.length)
 			this.GreatestType = CT_CLICKABLE;
 
-		// The action acts upon the group the user switched to, or the largest of its kind (eg: after Alt changed the groups), else of the greatest kind
+		// The action acts upon the group the user switched to, or the largest of its kind (eg: after Alt changed the groups), else of the greatest kind,
+		//	and upon the groups the user added
 		let Chosen = this.ChosenGroup || {},
 			Acted  = this.Groups.find(group => group.Key === Chosen.Key) || this.Groups.find(group => group.Type === Chosen.Type) ||
 					 this.Groups.find(group => group.Type == this.GreatestType);
 
+		this.ActTypes = [];
 		if(Acted) {
+			let ActedGroups = this.Groups.filter(group => group === Acted || this.IsAdded(group));
+
 			this.GreatestType = Acted.Type;
 			this.GroupKey     = Acted.Key;
-			this.KeepGroup(Acted);
+			this.ActTypes     = [CT_LINKS, CT_CLICKABLE, CT_CHECKBOXES, CT_RADIOBUTTONS].filter(type => ActedGroups.some(group => group.Type == type));
+
+			for(let type of [CT_LINKS, CT_CLICKABLE]) {
+				if(this.ActTypes.includes(type))
+					this.KeepGroups(type, ActedGroups.filter(group => group.Type == type), Every[type]);
+			}
 		}
 		if(Prefs.DevMode && this.Unknown.length) {
 			console.log('Didn\'t know what to do with %d elements:', this.Unknown.length);
@@ -389,19 +427,40 @@ class CategorizedCollection {
 	}
 
 	/**
-	 * Keeps only the group's elements of its kind (links or clickable elements), the others of that kind go to its Filtered list
+	 * Keeps only the elements of the given groups of one kind (links or clickable elements), the others of that kind go to its Filtered list
 	 *
-	 * @param {ElementGroup} [Group]
+	 * @param {string}         Type      CT_LINKS or CT_CLICKABLE
+	 * @param {ElementGroup[]} Groups    Groups of that kind
+	 * @param {Element[]}      Every     Every element of that kind, in page order, which both lists keep
 	 */
-	KeepGroup(Group) {
-		let [Kept, Filtered] = { [CT_LINKS]: ['Links', 'FilteredLinks'], [CT_CLICKABLE]: ['Clickable', 'FilteredClickable'] }[Group?.Type] || [];
+	KeepGroups(Type, Groups, Every) {
+		let [Kept, Filtered] = { [CT_LINKS]: ['Links', 'FilteredLinks'], [CT_CLICKABLE]: ['Clickable', 'FilteredClickable'] }[Type],
+			InGroups         = new Set(Groups.flatMap(group => group.Elements));
 
-		if(!Kept)
-			return;
+		this[Kept]     = Every.filter(elem => InGroups.has(elem));
+		this[Filtered] = Every.filter(elem => !InGroups.has(elem));
+	}
 
-		let InGroup = new Set(Group.Elements);
+	/**
+	 * Whether the user added the group, see AddedGroups and AddAll
+	 *
+	 * @param {GroupId} Group
+	 *
+	 * @returns {boolean}
+	 */
+	IsAdded(Group) {
+		return this.AddAll || this.AddedGroups.some(added => CategorizedCollection.SameGroup(added, Group));
+	}
 
-		this[Filtered] = this[Kept].concat(this[Filtered]).filter(elem => !InGroup.has(elem));
-		this[Kept]     = Group.Elements;
+	/**
+	 * Whether two groups are the same, also after Alt changed the groups: a group of all links holds the links of each size and the reverse
+	 *
+	 * @param {GroupId} a
+	 * @param {GroupId} b
+	 *
+	 * @returns {boolean}
+	 */
+	static SameGroup(a, b) {
+		return a.Key === b.Key || (a.Type === b.Type && (a.Key === a.Type || b.Key === b.Type));
 	}
 }

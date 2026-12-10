@@ -71,6 +71,14 @@
 </div>
 <div id="clicked">Buttons clicked: 0</div>
 
+<h2 class="section">4. Several groups at once: tap Z</h2>
+<p class="how">Lasso over the issue rows (1.), tap Z, tap Alt: the titles stay highlighted with the authors and counts, 13 Links (2/2, 1 added); release:
+	all of them open, in page order. Lasso over the grid (3.), tap Z (the checkboxes), tap Alt (the radio buttons): 4 Checkboxes + 4 Radio Buttons (4/4, 1 added);
+	release: the checkboxes toggle and the first radio button of each question is chosen. Hold Z for half a second: everything in the lasso, (all).
+	Tap Z on an added group to take it out. Click into the box, then select from it: Z is not typed, and the page does not get it either.</p>
+<input id="typing" type="text" size="40" placeholder="Click here, then select from here and tap Z">
+<div id="keys">Z keys the page got: 0</div>
+
 <script>
 	const issues = [
 		['Lasso picks the wrong links', 'alice', 3], ['Tabs open in the wrong order', 'bob', 0], ['Options page is blank', 'alice', 12],
@@ -89,6 +97,10 @@
 	let clicks = 0;
 	for(let button of document.querySelectorAll('.form button'))
 		button.addEventListener('click', () => document.getElementById('clicked').textContent = `Buttons clicked: ${++clicks}`);
+
+	// A page shortcut on Z, as eg: Gmail has: it should get no Z pressed during a selection
+	let keys = 0;
+	document.addEventListener('keydown', e => e.key.toLowerCase() == 'z' && (document.getElementById('keys').textContent = `Z keys the page got: ${++keys}`));
 </script>
 </body>
 </html>

@@ -186,6 +186,20 @@ describe('saving preferences', () => {
 		expect(stored().SwitchGroupKey).toBe('');
 	});
 
+	test('the key that adds a group is one character, shown and saved as typed; empty turns it off', async () => {
+		expect([el('AddGroupKey').type, el('AddGroupKey').maxLength, el('AddGroupKey').value]).toEqual(['text', 1, run('DefaultPrefs.AddGroupKey')]);
+
+		el('AddGroupKey').value = 'q';
+		change(el('AddGroupKey'), 'input');
+		await flush();
+		expect(stored().AddGroupKey).toBe('q');
+
+		el('AddGroupKey').value = '';
+		change(el('AddGroupKey'), 'input');
+		await flush();
+		expect(stored().AddGroupKey).toBe('');
+	});
+
 	test('a checkbox with data-checked/data-unchecked saves those values: checking "Use local storage" moves the settings to local', async () => {
 		expect(el('StorageAPI').checked).toBe(false);
 

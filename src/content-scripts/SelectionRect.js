@@ -226,20 +226,23 @@ class SelectionRect {
 
 	/**
 	 * Sets the label for the rect to the number of elements the action will act upon, eg: "3 Links" or "2 Checkboxes".
-	 *	After the user switched groups during the drag (Prefs.SwitchGroupKey), also which group of how many, eg: "3 Links (2/4)"
+	 *	After the user switched groups during the drag (Prefs.SwitchGroupKey), also which group of how many, eg: "3 Links (2/4)";
+	 *	after they added groups (Prefs.AddGroupKey), each kind and how many groups, eg: "5 Links + 2 Checkboxes (3/4, 2 added)" or "(all)"
 	 *
 	 * @param {CategorizedCollection} Elements    The selected elements, links are counted once per page (see UniqueLinks())
 	 *
 	 * @returns {SelectionRect}
 	 */
 	SetCounter(Elements) {
-		let type   = Elements.GreatestType || CT_LINKS,
-			count  = type == CT_LINKS ? UniqueLinks(Elements.Links).length : Elements.Counts.get(type),
+		let types  = Elements.ActTypes?.length ? Elements.ActTypes : [Elements.GreatestType || CT_LINKS],
+			added  = Elements.AddedCount || 0,
 			groups = Elements.Groups || [],
-			label  = `${count} ${type}`;
+			label  = types.map(type => `${type == CT_LINKS ? UniqueLinks(Elements.Links).length : Elements.Counts.get(type)} ${type}`).join(' + ');
 
-		if(Elements.ChosenGroup !== undefined && groups.length > 1)
-			label += ` (${groups.findIndex(group => group.Key === Elements.GroupKey) + 1}/${groups.length})`;
+		if(Elements.AddAll)
+			label += ' (all)';
+		else if((Elements.ChosenGroup !== undefined || added) && groups.length > 1)
+			label += ` (${groups.findIndex(group => group.Key === Elements.GroupKey) + 1}/${groups.length}${added ? `, ${added} added` : ''})`;
 
 		this.elRect.firstElementChild.textContent = label;
 
@@ -274,6 +277,17 @@ class SelectionRect {
 		style.display = Prefs.ShowNumberOfLinks
 						? ''
 						: 'none';
+
+		// A label longer than the room beside the cursor, eg: of several kinds, starts at the other side of the rect so it shows in full
+		if(Prefs.ShowNumberOfLinks) {
+			let { left, right } = this.elRect.firstElementChild.getBoundingClientRect(),
+				[clientWidth]   = GetClientDims();
+
+			if(left < 0 && style.right)
+				[style.right, style.left] = ['', inset];
+			else if(right > clientWidth && style.left)
+				[style.left, style.right] = ['', inset];
+		}
 
 		return this;
 	}

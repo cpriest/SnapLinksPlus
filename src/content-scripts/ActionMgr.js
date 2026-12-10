@@ -180,10 +180,25 @@ class ActionMgr {
 	 * @param {MouseEvent}             e                   The final event that completed activated the action
 	 */
 	ActUpon(SelectedElements, e) {
-		if(Prefs.DevMode && Prefs.Dev_Log_ActionMessages)
-			console.log('ActUpon(%s) - %o', SelectedElements.GreatestType, SelectedElements);
+		let types = SelectedElements.ActTypes || [SelectedElements.GreatestType];
 
-		switch(SelectedElements.GreatestType) {
+		if(Prefs.DevMode && Prefs.Dev_Log_ActionMessages)
+			console.log('ActUpon(%s) - %o', types.join(', '), SelectedElements);
+
+		// Links first, the other kinds are acted upon in the page, and a click could leave it
+		for(let type of types)
+			this.ActUponType(type, SelectedElements, e);
+	}
+
+	/**
+	 * Performs the default action for the SelectedElements of one kind
+	 *
+	 * @param {string}                 type                A CT_* constant
+	 * @param {CategorizedCollection}  SelectedElements    The elements selected by the user
+	 * @param {MouseEvent}             e                   The final event that completed activated the action
+	 */
+	ActUponType(type, SelectedElements, e) {
+		switch(type) {
 			case CT_LINKS:
 				// Remove links to the same page
 				let links = UniqueLinks(SelectedElements.Links)

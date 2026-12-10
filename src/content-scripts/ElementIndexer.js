@@ -177,6 +177,8 @@ class RectMapper {
 class ElementIndexer {
 	/** Constructs a new ElementIndexer */
 	constructor() {
+		this.ResetGroups();
+
 		sub(DragRectChanged, (data) => {
 			if(!this.Elements)
 				this.UpdateIndex();
@@ -192,7 +194,7 @@ class ElementIndexer {
 		sub(DragCompleted, (data) => {
 			delete this._Elements;
 			delete this.LastDragDims;
-			delete this.ChosenGroup;
+			this.ResetGroups();
 		});
 		// The page grew or shrank during the drag, eg: it loaded more results as it scrolled (#141): query it again
 		sub(DocSizeChanged, (data) => {
@@ -414,7 +416,7 @@ class ElementIndexer {
 		if(rr)
 			rr.report(Matches.size);
 
-		return new CategorizedCollection(Matches, this.ChosenGroup);
+		return new CategorizedCollection(Matches, this.ChosenGroup, this.AddedGroups, this.AddAll);
 	}
 
 	/**
@@ -428,5 +430,48 @@ class ElementIndexer {
 
 		this.ChosenGroup = Elements.NextGroup;
 		pub(ElementsSelected, this.Search(this.LastDragDims));
+	}
+
+	/**
+	 * Adds the group acted upon to the groups acted upon for the rest of this drag, or takes it out again, see Prefs.AddGroupKey
+	 *
+	 * @param {CategorizedCollection} Elements    The elements the lasso holds now
+	 */
+	AddGroup(Elements) {
+		let Current = Elements?.Groups.find(group => group.Key === Elements.GroupKey),
+			IdOf    = ({ Key, Type }) => ({ Key, Type });
+
+		if(!this.LastDragDims || !Current)
+			return;
+
+		if(this.AddAll)	// Every group was added: now every one but this
+			this.AddedGroups = Elements.Groups.filter(group => group !== Current).map(IdOf);
+		else if(Elements.IsAdded(Current))
+			this.AddedGroups = this.AddedGroups.filter(added => !CategorizedCollection.SameGroup(added, Current));
+		else
+			this.AddedGroups = this.AddedGroups.concat(IdOf(Current));
+		this.AddAll = false;
+		pub(ElementsSelected, this.Search(this.LastDragDims));
+	}
+
+	/**
+	 * Acts upon every group in the lasso, also those it reaches later, for the rest of this drag; called again, upon the current group alone
+	 */
+	AddAllGroups() {
+		if(!this.LastDragDims)
+			return;
+
+		this.AddAll      = !this.AddAll;
+		this.AddedGroups = [];
+		pub(ElementsSelected, this.Search(this.LastDragDims));
+	}
+
+	/**
+	 * Each drag starts with the default group and none added
+	 */
+	ResetGroups() {
+		delete this.ChosenGroup;
+		this.AddedGroups = [];
+		this.AddAll      = false;
 	}
 }
