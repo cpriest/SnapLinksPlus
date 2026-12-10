@@ -33,7 +33,7 @@ class CategorizedCollection {
 	 *
 	 * @return {Element[]}
 	 */
-	get Greatest() { return this[this.GreatestType]; }
+	get Greatest() { return this.GreatestType == CT_RADIOBUTTONS ? this.RadioButtons : this[this.GreatestType]; }
 
 	/**
 	 * An alias for returning a collection of all {Element}s in all categories

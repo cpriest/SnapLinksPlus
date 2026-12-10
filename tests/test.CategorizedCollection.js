@@ -153,6 +153,13 @@ describe('GreatestType', () => {
 		expect(make([]).GreatestType).toBeUndefined();
 	});
 
+	test('of radio buttons, Greatest and ActOn are the radio buttons, so they are highlighted', () => {
+		let c = make(build('<input type="radio" id="r1"><input type="radio" id="r2">'));
+
+		expect(ElementsOf(c.Greatest)).toEqual(['r1', 'r2']);
+		expect(ElementsOf(c.ActOn)).toEqual(['r1', 'r2']);
+	});
+
 	test('Counts reports every category', () => {
 		let c = make(build('<a href="/1">1</a><input type="checkbox"><input type="checkbox">'));
 
