@@ -61,6 +61,17 @@ To get the rules of 3.2.1 and earlier, turn on "Use legacy element targeting rul
 with the greatest font size and filter out the rest.<br>
 <br>
 This can be over-ridden by holding down alt while dragging
-or disabling in options.
+or disabling in options.<br>
+<br>
+To act on another group instead, tap Alt (press and release it within half a second) while dragging: the selection switches to the
+next group, the smaller links, then the buttons, checkboxes or radio buttons, and back to the first. A group is the links of one font
+size, the buttons of one font size, the checkboxes, or the radio buttons. After a switch the counter shows which group of how many,
+eg: 3 Links (2/3). Hold Alt longer for every size, as above. The key can be Shift or Control instead, or none, in the Advanced options.<br>
+<br>
+To act on several groups, tap Z to add the current group, then switch to another with Alt: the selection acts on both, eg: the
+titles and their authors, or the links and the checkboxes (the links open, the checkboxes toggle). Tap Z again to take a group out.
+Hold Z for half a second to add every group in the selection, and again to go back to one group. The counter shows each kind and
+how many groups are added, eg: 4 Links + 3 Checkboxes (1/3, 1 added). The key can be any letter, digit or sign, or none, in the
+Advanced options.
 
 <a href="http://www.google.com">Google</a>, <a style="font-weight: bold;" href="http://wikipedia.com">Wikipedia</a>

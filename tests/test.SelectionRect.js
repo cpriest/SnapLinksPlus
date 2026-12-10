@@ -168,6 +168,29 @@ describe('link counter', () => {
 		expect(label().style).toMatchObject(expected);
 	});
 
+	test('lists each kind acted upon and the groups added (AddGroupKey), or (all)', () => {
+		let groups = [{ Key: 'Links 1650' }, { Key: 'Links 1240' }, { Key: 'Checkboxes' }],
+			several = { ActTypes: ['Links', 'Checkboxes'], Links: [{ href: 'http://a/' }], Counts: new Map([['Checkboxes', 3]]), Groups: groups, GroupKey: 'Checkboxes' };
+
+		run('(c) => pub(ElementsSelected, c)')({ ...several, AddedCount: 1 });
+		expect(label().textContent).toBe('1 Links + 3 Checkboxes (3/3, 1 added)');
+
+		run('(c) => pub(ElementsSelected, c)')({ ...several, AddedCount: 3, AddAll: true });
+		expect(label().textContent).toBe('1 Links + 3 Checkboxes (all)');
+	});
+
+	test.each([
+		['past the left edge of the window: it starts at the left of the rect', 100, 200, { left: -40, right: 200 }, { right: '', left: '2px' }],
+		['dragging left, past the right edge: it ends at the right of the rect', 200, 50, { left: 900, right: 1100 }, { right: '2px', left: '' }],
+	])('a label longer than the room beside the cursor stays in the window, %s', (_case, bottom, right, box, expected) => {
+		run('Prefs = { ...Prefs, SelectionLabel_CursorMargin: 2, ShowNumberOfLinks: true }');
+		label().getBoundingClientRect = () => box;
+		selection.SetOrigin(100, 100).SetBottomRight(bottom, right);
+		select('http://a/');
+
+		expect(label().style).toMatchObject(expected);
+	});
+
 	test('is hidden when ShowNumberOfLinks is off', () => {
 		run('Prefs = { ...Prefs, SelectionLabel_CursorMargin: 2, ShowNumberOfLinks: false }');
 		select('http://a/');

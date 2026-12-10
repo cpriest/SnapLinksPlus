@@ -17,6 +17,12 @@ const build = (html) => {
 	return Array.from(document.body.children);
 };
 
+/** Gives an element (or the one a selector finds) a size, jsdom has no layout */
+const sized = (elem, width, height) => {
+	elem = typeof elem == 'string' ? document.querySelector(elem) : elem;
+	elem.getBoundingClientRect = () => ({ left: 0, top: 0, right: width, bottom: height, width, height });
+};
+
 /** Font scores are normally computed from layout, tests drive them through data-score */
 const useScores = () => run('ElemDocRects = { GetFontScore: (el) => Number(el.dataset.score) }');
 
@@ -153,6 +159,13 @@ describe('GreatestType', () => {
 		expect(make([]).GreatestType).toBeUndefined();
 	});
 
+	test('of radio buttons, Greatest and ActOn are the radio buttons, so they are highlighted', () => {
+		let c = make(build('<input type="radio" id="r1"><input type="radio" id="r2">'));
+
+		expect(ElementsOf(c.Greatest)).toEqual(['r1', 'r2']);
+		expect(ElementsOf(c.ActOn)).toEqual(['r1', 'r2']);
+	});
+
 	test('Counts reports every category', () => {
 		let c = make(build('<a href="/1">1</a><input type="checkbox"><input type="checkbox">'));
 
@@ -229,6 +242,187 @@ describe('font score filtering', () => {
 		let c = make(links(1640, 940));
 
 		expect(ElementsOf(c.Links)).toEqual(['l0']);
+	});
+});
+
+describe('groups to switch between during a drag (SwitchGroupKey)', () => {
+	/** Issue titles and their authors (links of two sizes), a label button, a checkbox and a radio button */
+	const Markup = '<a id="t1" href="/t1" data-score="1650">Title one</a><a id="u1" href="/u1" data-score="1240">author</a>' +
+		'<a id="t2" href="/t2" data-score="1650">Title two</a><a id="u2" href="/u2" data-score="1240">author</a>' +
+		'<button id="b1" data-score="1440">enhancement</button><input type="checkbox" id="c1"><input type="radio" id="r1">';
+
+	/** A group to choose, eg: 'Links 1240', with its category */
+	const group  = (key) => ({ Key: key, Type: ['Links', 'Clickable', 'Checkboxes', 'Radio Buttons'].find(type => key.startsWith(type)) });
+	const choose = (key) => new(run('CategorizedCollection'))(build(Markup), key && group(key));
+	const keys   = (c) => c.Groups.map(g => g.Key);
+
+	beforeEach(() => {
+		useScores();
+		run('Prefs.DisableFontWeightFiltering = false');
+	});
+
+	test('are each kind at each font size: kinds in order, the largest font first', () => {
+		expect(keys(choose())).toEqual(['Links 1650', 'Links 1240', 'Clickable 1440', 'Checkboxes', 'Radio Buttons']);
+	});
+
+	test('by default the largest links are acted upon, as before', () => {
+		let c = choose();
+
+		expect(c.GroupKey).toBe('Links 1650');
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+		expect(c.NextGroup).toEqual(group('Links 1240'));
+	});
+
+	test('the chosen group of smaller links is acted upon, the larger ones are filtered', () => {
+		let c = choose('Links 1240');
+
+		expect(c.GreatestType).toBe(run('CT_LINKS'));
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2']);
+		expect(ElementsOf(c.Links)).toEqual(['u1', 'u2']);
+		expect(ElementsOf(c.FilteredLinks)).toEqual(['t1', 't2']);
+		expect(c.NextGroup).toEqual(group('Clickable 1440'));
+	});
+
+	test.each([
+		['Clickable 1440', 'CT_CLICKABLE', ['b1']],
+		['Checkboxes', 'CT_CHECKBOXES', ['c1']],
+		['Radio Buttons', 'CT_RADIOBUTTONS', ['r1']],
+	])('the chosen group %s is acted upon, although links outnumber it', (key, type, ids) => {
+		let c = choose(key);
+
+		expect(c.GreatestType).toBe(run(type));
+		expect(ElementsOf(c.ActOn)).toEqual(ids);
+		expect(c.Counts.get(run(type))).toBe(ids.length);
+	});
+
+	test('after the last group comes the first', () => {
+		expect(choose('Radio Buttons').NextGroup).toEqual(group('Links 1650'));
+	});
+
+	test('a chosen group the lasso does not hold falls back to the largest of its kind', () => {
+		let c = choose('Links 900');
+
+		expect(c.GroupKey).toBe('Links 1650');
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+	});
+
+	test('with Alt held a group is a whole kind', () => {
+		run('LastModifierKeys = ALT');
+
+		expect(keys(choose())).toEqual(['Links', 'Clickable', 'Checkboxes', 'Radio Buttons']);
+		expect(ElementsOf(choose('Links').ActOn)).toEqual(['t1', 'u1', 't2', 'u2']);
+	});
+
+	test('with font filtering off (DisableFontWeightFiltering) a group is a whole kind', () => {
+		run('Prefs.DisableFontWeightFiltering = true');
+
+		expect(keys(choose())).toEqual(['Links', 'Clickable', 'Checkboxes', 'Radio Buttons']);
+	});
+
+	test('a chosen group stays with its kind when Alt is pressed or released, which changes the groups', () => {
+		run('LastModifierKeys = ALT');
+		let held = choose('Clickable 1440');
+
+		run('LastModifierKeys = 0');
+		let released = choose('Clickable');
+
+		expect([held.GroupKey, held.GreatestType]).toEqual(['Clickable', run('CT_CLICKABLE')]);
+		expect([released.GroupKey, released.GreatestType]).toEqual(['Clickable 1440', run('CT_CLICKABLE')]);
+	});
+
+	test('the groups work the same with the legacy targeting rules (LegacyElementTargeting)', () => {
+		run('Prefs.LegacyElementTargeting = true');
+
+		expect(keys(choose())).toEqual(['Links 1650', 'Links 1240', 'Clickable 1440', 'Checkboxes', 'Radio Buttons']);
+		expect(ElementsOf(choose('Links 1240').ActOn)).toEqual(['u1', 'u2']);
+	});
+
+	test('an empty collection has no groups', () => {
+		expect(make().Groups).toEqual([]);
+		expect(make().NextGroup).toBeUndefined();
+	});
+});
+
+describe('groups added to the one acted upon during a drag (AddGroupKey)', () => {
+	const Markup = '<a id="t1" href="/t1" data-score="1650">Title one</a><a id="u1" href="/u1" data-score="1240">author</a>' +
+		'<a id="t2" href="/t2" data-score="1650">Title two</a><a id="u2" href="/u2" data-score="1240">author</a>' +
+		'<button id="b1" data-score="1440">enhancement</button><input type="checkbox" id="c1"><input type="radio" id="r1">';
+
+	const group = (key) => ({ Key: key, Type: ['Links', 'Clickable', 'Checkboxes', 'Radio Buttons'].find(type => key.startsWith(type)) });
+	const make  = (chosen, added = [], all = false) => new(run('CategorizedCollection'))(build(Markup), chosen && group(chosen), added.map(group), all);
+	const types = (c) => c.ActTypes.map(type => run(`[CT_LINKS, CT_CLICKABLE, CT_CHECKBOXES, CT_RADIOBUTTONS]`).indexOf(type));
+
+	beforeEach(() => {
+		useScores();
+		run('Prefs.DisableFontWeightFiltering = false');
+	});
+
+	test('without added groups only the current group is acted upon, as before', () => {
+		let c = make('Links 1240');
+
+		expect(c.ActTypes).toEqual([run('CT_LINKS')]);
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2']);
+		expect(c.AddedCount).toBe(0);
+	});
+
+	test('an added group of the same kind is acted upon with the current one, in page order', () => {
+		let c = make('Links 1240', ['Links 1650']);
+
+		expect(ElementsOf(c.Links)).toEqual(['t1', 'u1', 't2', 'u2']);
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 'u1', 't2', 'u2']);
+		expect(c.FilteredLinks).toEqual([]);
+		expect(c.AddedCount).toBe(1);
+	});
+
+	test('added groups of other kinds are acted upon too, each kind in category order', () => {
+		let c = make('Radio Buttons', ['Checkboxes', 'Links 1650']);
+
+		expect(types(c)).toEqual([0, 2, 3]);
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2', 'c1', 'r1']);
+		expect(ElementsOf(c.Links)).toEqual(['t1', 't2']);
+		expect(c.GreatestType).toBe(run('CT_RADIOBUTTONS'));
+	});
+
+	test('the current group counts as added when it is', () => {
+		let c = make('Links 1650', ['Links 1650']);
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+		expect(c.AddedCount).toBe(1);
+		expect(c.IsAdded(c.Groups[0])).toBe(true);
+		expect(c.IsAdded(c.Groups[1])).toBe(false);
+	});
+
+	test('all groups (AddAll): every element of every kind in the lasso', () => {
+		let c = make(undefined, [], true);
+
+		expect(types(c)).toEqual([0, 1, 2, 3]);
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'b1', 'c1', 'r1']);
+		expect(c.AddAll).toBe(true);
+	});
+
+	test('an added group the lasso does not hold is left out', () => {
+		let c = make('Links 1650', ['Links 900']);
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
+		expect(c.AddedCount).toBe(0);
+	});
+
+	test('added groups keep their kind when Alt changes the groups: a size stands for all links, all links for every size', () => {
+		run('LastModifierKeys = ALT');
+		let held = make('Checkboxes', ['Links 1240']);
+
+		run('LastModifierKeys = 0');
+		let released = make('Checkboxes', ['Links']);
+
+		expect(ElementsOf(held.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'c1']);
+		expect(ElementsOf(released.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'c1']);
+	});
+
+	test('an empty collection acts on nothing', () => {
+		let c = new(run('CategorizedCollection'))([], undefined, [group('Links 1650')], true);
+
+		expect(c.ActTypes).toEqual([]);
+		expect(c.ActOn).toEqual([]);
 	});
 });
 
@@ -309,7 +503,7 @@ describe('controls of the page itself are never selected', () => {
 });
 
 describe('ActOn', () => {
-	test('is one link to each page when links are acted upon: the one showing the most text, a title rather than its thumbnail', () => {
+	test('of links, leaves out a picture or a number next to a link to the same page that shows words: a title rather than its thumbnail', () => {
 		let c = make(build('<a id="v1" href="/1"><img src="t.jpg">12:34</a><a id="t1" href="/1">Video one</a><a id="t2" href="/2">Two</a><input type="checkbox">'));
 
 		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
@@ -319,6 +513,66 @@ describe('ActOn', () => {
 		let c = make(build('<a id="a" href="/a">A</a><a id="b" href="/b">A much longer title</a><a id="c" href="/c">C</a>'));
 
 		expect(ElementsOf(c.ActOn)).toEqual(['a', 'b', 'c']);
+	});
+
+	test('is every link to a page that shows words, eg: an author named in each row, which looked unselected otherwise', () => {
+		let c = make(build('<a id="u1" href="/u/alice">alice</a><a id="u2" href="/u/bob">bob</a><a id="u3" href="/u/alice">alice</a><a id="u4" href="/u/alice">alice</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2', 'u3', 'u4']);
+	});
+
+	test('a link that shows more words does not take the box of the others to the same page', () => {
+		let c = make(build('<a id="u1" href="/u/alice">alice</a><a id="u2" href="/u/alice">alice (admin)</a><a id="u3" href="/u/alice">Alice</a>' +
+			'<a id="r" href="/1">Read more</a><a id="t" href="/1">Hi</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['u1', 'u2', 'u3', 'r', 't']);
+	});
+
+	test('a short title keeps its box next to a longer duration or count to the same page', () => {
+		let c = make(build('<a id="d" href="/1">12:34</a><a id="t" href="/1">Hi</a><a id="n" href="/1">1.2K</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t']);
+	});
+
+	test('links to a page that all show no words keep their box: the same avatar in each row', () => {
+		let c = make(build('<a id="a1" href="/u/alice"><img src="a.png"></a><a id="t1" href="/1">One</a><a id="a2" href="/u/alice"><img src="a.png"></a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['a1', 't1', 'a2']);
+	});
+
+	test('a picture with words over it gets no box next to a link to the same page with words only: a thumbnail that says "Now playing" (YouTube)', () => {
+		let elems = build('<a id="v1" href="/1"><img src="t.jpg"><span>4:48</span><span>Now playing</span></a><a id="t1" href="/1">Hi</a>' +
+			'<a id="v2" href="/2"><img src="t.jpg">LIVE</a>');
+		sized('#v1 img', 168, 94);
+		sized('#v2 img', 168, 94);
+
+		expect(ElementsOf(make(elems).ActOn)).toEqual(['t1', 'v2']);
+	});
+
+	test('links to a page that all show a picture and words keep their box: a card with its title in each row', () => {
+		let elems = build('<a id="c1" href="/1"><img src="t.jpg">Title</a><a id="t1" href="/2">One</a><a id="c2" href="/1"><img src="t.jpg">Title</a>' +
+			'<a id="a3" href="/1"><img src="t.jpg"></a>');
+		for(let img of document.querySelectorAll('img'))
+			sized(img, 168, 94);
+
+		expect(ElementsOf(make(elems).ActOn)).toEqual(['c1', 't1', 'c2']);
+	});
+
+	test('an avatar or an emoji in a name is no picture: the name keeps its box next to a mention of the same user', () => {
+		let elems = build('<a id="m" href="/u/alice">@alice</a><a id="u1" href="/u/alice"><img src="a.png">alice</a><a id="u2" href="/u/alice">alice <img src="e.png"></a>');
+		for(let img of document.querySelectorAll('img'))
+			sized(img, 24, 24);
+
+		expect(ElementsOf(make(elems).ActOn)).toEqual(['m', 'u1', 'u2']);
+	});
+
+	test('with SmartDuplicateDetection, links to the same page (eg: a tracking parameter more) are one page, the same as for the action', () => {
+		run('Prefs.SmartDuplicateDetection = true');
+
+		let c = make(build('<a id="v1" href="http://x.test/v?id=1&utm_source=a">12:34</a><a id="t1" href="http://x.test/v?id=1">Video one</a>' +
+			'<a id="t2" href="http://x.test/v?id=1&utm_medium=b">Video one</a>'));
+
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2']);
 	});
 
 	test('is the greatest category otherwise', () => {
