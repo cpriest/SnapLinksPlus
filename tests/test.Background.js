@@ -28,7 +28,7 @@ function makeTabStrip() {
 		order:    () => tabs.map(t => t.url || `#${t.id}`),
 		closeUrl: (url) => { tabs.splice(tabs.findIndex(t => t.url === url), 1); renumber(); },
 		api:      {
-			query:  jest.fn(async (q) => q.active ? tabs.filter(t => t.active) : tabs.slice()),
+			query:  jest.fn(async (q) => q.active ? tabs.filter(t => t.active) : tabs.filter(t => q.hidden !== false || !t.hidden)),
 			get:    jest.fn(async (id) => {
 				let tab = tabs.find(t => t.id === id);
 				if(!tab)
@@ -40,6 +40,12 @@ function makeTabStrip() {
 				tabs.splice(props.index, 0, tab);
 				renumber();
 				return tab;
+			}),
+			update: jest.fn(async (id, props) => {
+				let tab = tabs.find(t => t.id === id);
+				if(!tab)
+					throw new Error(`Invalid tab ID: ${id}`);
+				return Object.assign(tab, props);
 			}),
 			reload: jest.fn(),
 		},
@@ -267,6 +273,91 @@ describe('OpenUrlsInTabs and tab groups (#528)', () => {
 		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u2', '#3']);
 		expect(grouped()).toHaveLength(2);
 		expect(errors).toEqual(['Error while adding u1 to its tab group:  Error: No group with id: 5']);
+	});
+});
+
+describe('OpenUrlsInTabs and the tab selected when a new tab closes (SelectNeighborOnClose_FF, #484)', () => {
+	const open       = (urls) => run('OpenUrlsInTabs')(urls);
+	/** Each tab's successor, as the URL (or #id) of the tab it leads to */
+	const successors = () => Object.fromEntries(strip.tabs.filter(t => t.successorTabId !== undefined)
+		.map(t => [t.url || `#${t.id}`, strip.order()[strip.tabs.findIndex(s => s.id === t.successorTabId)]]));
+
+	beforeEach(() => setPrefs({ SetOwnershipTabID_FF: true, SelectNeighborOnClose_FF: true }));
+
+	test('each new tab leads to the tab on its right, as a tab with no owner does', async () => {
+		await open(['u1', 'u2']);
+
+		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u2', '#3']);
+		expect(successors()).toEqual({ u1: 'u2', u2: '#3' });
+	});
+
+	test('at the end of the tab bar, the last new tab leads to the tab on its left', async () => {
+		setPrefs({ SetOwnershipTabID_FF: true, SelectNeighborOnClose_FF: true, OpenTabs: run('TABS_OPEN_END') });
+
+		await open(['u1', 'u2']);
+
+		expect(successors()).toEqual({ u1: 'u2', u2: 'u1' });
+	});
+
+	test('hidden tabs are skipped, as Firefox skips them', async () => {
+		strip.tabs[2].hidden = true;
+
+		await open(['u1']);
+
+		expect(successors()).toEqual({ u1: '#2' });
+	});
+
+	test('a tab of an earlier selection keeps its successor', async () => {
+		setPrefs({ SetOwnershipTabID_FF: true, SelectNeighborOnClose_FF: true, OpenTabs: run('TABS_OPEN_RIGHT') });
+
+		await open(['u1']);
+		await open(['u2']);
+
+		expect(strip.order()).toEqual(['#1', '#2', 'u2', 'u1', '#3']);
+		expect(successors()).toEqual({ u1: '#3', u2: 'u1' });
+	});
+
+	test('off by default, and only with "Set opening tab property for new tabs", the tabs\' owner', async () => {
+		setPrefs({ SetOwnershipTabID_FF: true });
+		await open(['u1']);
+		setPrefs({ SelectNeighborOnClose_FF: true });
+		await open(['u2']);
+
+		expect(strip.api.update).not.toHaveBeenCalled();
+	});
+
+	test('a tab opened after the opener tab closed gets no successor: it has no owner', async () => {
+		strip.api.create.mockImplementationOnce(async (props) => {
+			strip.tabs.splice(1, 1);	// The opener (active tab 2) closes after the first tab opens
+			return { ...props, id: 99 };
+		});
+
+		await open(['a', 'b']);
+
+		expect(strip.api.create.mock.calls.map(([p]) => p.openerTabId)).toEqual([2, undefined]);
+		expect(strip.api.update.mock.calls.map(([id]) => id)).not.toContain(strip.tabs.find(t => t.url === 'b').id);
+		expect(successors()).toEqual({});
+	});
+
+	test('other browsers set no successor', async () => {
+		await load({ location: { protocol: 'chrome-extension:' } });
+		setPrefs({ SetOwnershipTabID_FF: true, SelectNeighborOnClose_FF: true });
+
+		await run('OpenUrlsInTabs')(['u1']);
+
+		expect(strip.api.update).not.toHaveBeenCalled();
+	});
+
+	test('a successor that cannot be set is logged, and the rest still open', async () => {
+		strip.api.update.mockRejectedValueOnce(new Error('Invalid successorTabId'));
+		let errors = [];
+		run('(log) => { console.error = (...args) => log.push(args.join(" ")); }')(errors);
+
+		await open(['u1', 'u2']);
+
+		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u2', '#3']);
+		expect(successors()).toEqual({ u1: 'u2', u2: '#3' });
+		expect(errors).toEqual(['Error while setting the tab to select when u1 closes:  Error: Invalid successorTabId']);
 	});
 });
 

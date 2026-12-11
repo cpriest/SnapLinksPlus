@@ -298,6 +298,7 @@ async function OpenUrlsInTabs(urls) {
 	let tabsLeft   = urls.length,
 		tabsOpened = 0,
 		startIndex,
+		previousTabId,	// The tab this selection opened last, see SelectNeighborOnClose()
 		tabStack   = await TabStacks.get(activeTab.id);
 
 	switch(Prefs.OpenTabs) {
@@ -368,9 +369,46 @@ async function OpenUrlsInTabs(urls) {
 				.catch(error => console.error(`Error while adding ${url} to its tab group: `, error));
 		}
 
+		if(props.openerTabId !== undefined && Prefs.SelectNeighborOnClose_FF) {
+			await SelectNeighborOnClose(newTab, previousTabId)
+				.catch(error => console.error(`Error while setting the tab to select when ${url} closes: `, error));
+		}
+		previousTabId = newTab.id;
+
 		await sleep(Prefs.NewTabDelayMS);
 	}
 	await TabStacks.set(activeTab.id, tabStack);
+}
+
+/**
+ * Firefox makes the tab given as openerTabId the new tab's owner as well as its opener, and selects the owner when the new tab
+ * is closed while selected (pref browser.tabs.selectOwnerOnClose).  A tab a middle-click opens in the background gets the
+ * opener, which closes the tab of a link that turns out to be a download, but no owner (#484).  No API removes the owner, but
+ * Firefox selects a tab's successor before its owner: so the new tab's successor is the tab Firefox selects for a tab with no
+ * owner, the one to its right, or to its left at the end of the tab bar.  The tab this selection opened before it, when that
+ * is the tab to its left, gets the new tab as its successor in turn.
+ *
+ * The successors are set as the tabs open: a tab moved or opened next to one later can leave it with a successor that is no
+ * longer its neighbour.  Closing a tab hands its own successor on to the tabs that lead to it, and a tab left without one
+ * (eg: the last two new tabs at the end of the tab bar lead to each other, so once one closes) selects its owner again.
+ *
+ * @param {Tab}    newTab
+ * @param {number} [previousTabId]    The tab this selection opened before newTab
+ * @return {Promise<void>}
+ */
+async function SelectNeighborOnClose(newTab, previousTabId) {
+	let tabs = await browser.tabs.query({ windowId: newTab.windowId, hidden: false }),
+		i    = tabs.findIndex(tab => tab.id === newTab.id);
+
+	if(i < 0)
+		return;
+
+	let left = tabs[i - 1], neighbor = tabs[i + 1] || left;
+
+	if(neighbor)
+		await browser.tabs.update(newTab.id, { successorTabId: neighbor.id });
+	if(left && left.id === previousTabId)
+		await browser.tabs.update(previousTabId, { successorTabId: newTab.id });
 }
 
 /**
