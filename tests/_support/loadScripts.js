@@ -103,6 +103,14 @@ function installSelectorShim() {
 	}
 }
 
+/** jsdom has no popovers.  Like a browser's, this showPopover() refuses an element that is not in the page or has no popover attribute */
+function installPopoverShim() {
+	HTMLElement.prototype.showPopover ??= function () {
+		if(!this.isConnected || !this.hasAttribute('popover'))
+			throw new Error('showPopover() needs an element with a popover attribute that is in the page');
+	};
+}
+
 /**
  * Like loadScripts() but runs the scripts against the real (jsdom) `document`/`window` of the current jest environment,
  * for test files that declare `@jest-environment jsdom`.  The scripts are wrapped in a function so their top-level
@@ -117,6 +125,7 @@ function installSelectorShim() {
  */
 function loadScriptsInDom(files, browser = makeBrowser(), declare = []) {
 	installSelectorShim();
+	installPopoverShim();
 
 	let source  = files.map(file => fs.readFileSync(path.join(SrcDir, file), 'utf8')).join('\n'),
 		console = { log() {}, info() {}, warn() {}, error() {} };
