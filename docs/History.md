@@ -7,6 +7,7 @@ Unreleased
 * Options: "Open only links I have not visited before" (Advanced) leaves out links to pages that are in the browser history, ie: pages that were loaded before. Snap Links asks for permission to read the browsing history when it is turned on (#475)
 * Fixed: with the middle mouse button selecting and middle-click paste on (Linux, or middlemouse.paste in Firefox), a selection also pasted into the focused text box, eg: a chat. A middle-button selection now opens the links only (#421)
 * Fixed: after a selection with the left or middle mouse button, the next right-click showed no context menu
+* Fixed: in a pop-up that locks the scrolled page behind it, eg: "All Albums" on genius.com, links were selected but the selection rectangle and the highlights did not show
 
 v3.3.0 / 2026-12-01
 ===================

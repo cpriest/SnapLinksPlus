@@ -218,6 +218,15 @@ describe('DOM lifecycle', () => {
 		}
 	});
 
+	test('the container is moved back down when the page lies above the window, eg: a pop-up locks the scrolled page behind it', () => {
+		let style = selection.elContainer.style;
+		selection.elContainer.getClientRects = () => [{ left: -40.5, top: -1301.25 }];
+
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
+
+		expect([style.marginLeft, style.marginTop]).toEqual(['40.5px', '1301.25px']);
+	});
+
 	test('DragCompleted removes it, hides the container and resets the rect', () => {
 		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 

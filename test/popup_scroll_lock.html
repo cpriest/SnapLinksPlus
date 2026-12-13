@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>No selection rectangle in a pop-up that locks the scrolled page behind it</title>
+	<style>
+		body { font: 14px sans-serif; margin: 0; background: #fafafa; }
+		a { display: block; padding: 6px 0; }
+		#page { height: 4000px; padding: 20px; }
+		#buttons { position: sticky; top: 20px; }
+		#popup { display: none; position: fixed; inset: 60px 25%; padding: 20px; background: #fff; border: 1px solid #888; }
+		.locked #popup { display: block; }
+		/* As genius.com does: the body becomes the scroller */
+		html.scroller { position: absolute; inset: 0; overflow: hidden; }
+		.scroller body { position: absolute; inset: 0; overflow: hidden scroll; }
+		/* The other common way: the body is pinned, moved up by what was scrolled */
+		.pinned body { position: fixed; left: 0; right: 0; }
+	</style>
+</head>
+<body>
+<div id="page">
+	<p>Scroll down a bit, open a pop-up with one of the buttons, then select the links in it. Expected: the selection rectangle and
+		the highlights show. Before the fix: the links opened, but neither showed, they were drawn above the window.</p>
+	<div id="buttons">
+		<button data-lock="scroller">Pop-up, the body scrolls</button>
+		<button data-lock="pinned">Pop-up, the body is pinned</button>
+	</div>
+</div>
+<div id="popup">
+	<button id="close">Close</button>
+	<a href="https://example.com/1">Link 1</a>
+	<a href="https://example.com/2">Link 2</a>
+	<a href="https://example.com/3">Link 3</a>
+</div>
+<script>
+	let root = document.documentElement, scrolled = 0;
+
+	for(let button of document.querySelectorAll('[data-lock]')) {
+		button.addEventListener('click', () => {
+			scrolled = window.scrollY;
+			root.className = `locked ${button.dataset.lock}`;
+			if(button.dataset.lock === 'pinned')
+				document.body.style.top = `-${scrolled}px`;
+			else
+				document.body.scrollTop = scrolled;
+		});
+	}
+	document.getElementById('close').addEventListener('click', () => {
+		root.className = document.body.style.top = '';
+		window.scrollTo(0, scrolled);
+	});
+</script>
+</body>
+</html>
