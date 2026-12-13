@@ -297,8 +297,8 @@ class SelectionRect {
 		 */
 		this.elContainer.style.margin = '0px';
 		let rContainer                    = this.elContainer.getClientRects()[0];
-		this.elContainer.style.marginLeft = `-${rContainer.left + window.scrollX}px`;
-		this.elContainer.style.marginTop  = `-${rContainer.top + window.scrollY}px`;
+		this.elContainer.style.marginLeft = `${-(rContainer.left + window.scrollX)}px`;
+		this.elContainer.style.marginTop  = `${-(rContainer.top + window.scrollY)}px`;
 
 		return this;
 	}
