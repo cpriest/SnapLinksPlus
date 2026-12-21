@@ -180,7 +180,7 @@ describe('during the drag', () => {
 
 			expect(document.querySelector('style')).toBeNull();
 			expect(setAttribute.mock.calls.filter(([name]) => name.toLowerCase() === 'style')).toEqual([]);
-			expect([getComputedStyle(container()).position, getComputedStyle(container()).zIndex]).toEqual(['absolute', '999999']);
+			expect(getComputedStyle(container()).position).toBe('absolute');
 			expect(getComputedStyle(rect).position).toBe('absolute');
 			expect(rect.style.outline).toMatch(/dashed/);
 			expect(getComputedStyle(rect.firstElementChild).position).toBe('absolute');

@@ -38,8 +38,8 @@ describe('construction', () => {
 		expect(el.style.display).toBe('none');
 		expect(el.querySelector('.SL_SelectionRect > .SL_SelectionLabel')).not.toBeNull();
 		expect(document.querySelector('style')).toBeNull();
-		let { position, top, left, zIndex, pointerEvents } = el.style;
-		expect({ position, top, left, zIndex, pointerEvents }).toEqual({ position: 'absolute', top: '0px', left: '0px', zIndex: '999999', pointerEvents: 'none' });
+		let { position, top, left, pointerEvents } = el.style;
+		expect({ position, top, left, pointerEvents }).toEqual({ position: 'absolute', top: '0px', left: '0px', pointerEvents: 'none' });
 		expect(selection.elRect.style.position).toBe('absolute');
 		expect(selection.elRect.style.outline).toMatch(/dashed/);
 		expect(label().style.position).toBe('absolute');
@@ -241,6 +241,15 @@ describe('DOM lifecycle', () => {
 		}
 	});
 
+	test('the container is moved back down when the page lies above the window, eg: a pop-up locks the scrolled page behind it', () => {
+		let style = selection.elContainer.style;
+		selection.elContainer.getClientRects = () => [{ left: -40.5, top: -1301.25 }];
+
+		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
+
+		expect([style.marginLeft, style.marginTop]).toEqual(['40.5px', '1301.25px']);
+	});
+
 	test('DragCompleted removes it, hides the container and resets the rect', () => {
 		selection.SetOrigin(100, 200).SetBottomRight(300, 500);
 
@@ -249,6 +258,24 @@ describe('DOM lifecycle', () => {
 		expect(container()).toBeNull();
 		expect(selection.elContainer.style.display).toBe('none');
 		expect(selection.dims).toMatchObject({ width: 0, height: 0 });
+	});
+
+	test('each drag shows the container in the top layer, above the page\'s z-indexes and its open <dialog>', () => {
+		let showPopover = jest.spyOn(HTMLElement.prototype, 'showPopover');
+		try {
+			for(let drag = 1; drag <= 2; drag++) {
+				selection.SetOrigin(100, 200).SetBottomRight(300, 500).SetBottomRight(320, 520);
+				expect(showPopover.mock.contexts).toEqual(Array(drag).fill(container()));
+				run('pub(DragCompleted, {})');
+			}
+			expect(selection.elContainer.getAttribute('popover')).toBe('manual');	// 'auto' would close the page's own popovers
+		} finally {
+			showPopover.mockRestore();
+		}
+	});
+
+	test('only the rect is visible, not the container: a page\'s ::backdrop rule would dim the page, and ::backdrop inherits visibility', () => {
+		expect([selection.elContainer.style.visibility, selection.elRect.style.visibility]).toEqual(['hidden', 'visible']);
 	});
 });
 
