@@ -153,7 +153,7 @@ class SelectionRect {
 		/* Styled through element.style, not a <style> element or style attributes: a page's CSP (style-src without
 		 'unsafe-inline') blocks those in Firefox, but never the CSSOM (#527).  Inline styles also win over the page's rules, except !important ones.
 		 The container is a popover: `all` undoes the rules the browser and the page have for those, and only the rect is visible, as the
-		 container's ::backdrop inherits its visibility and a page's ::backdrop rule would dim the page. */
+		 container's ::backdrop inherits its visibility (Chrome 122+, hence minimum_chrome_version) and a page's ::backdrop rule would dim the page. */
 		this.elContainer.style.cssText =
 			'all: initial; visibility: hidden; pointer-events: none; position: absolute; top: 0px; left: 0px; margin: 0px; padding: 0px; height: 0px; width: 0px; ' +
 			'background-color: transparent;';

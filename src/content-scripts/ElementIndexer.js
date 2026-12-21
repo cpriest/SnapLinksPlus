@@ -347,7 +347,7 @@ class ElementIndexer {
 			NonMatches    = new Set();
 
 		let [clientWidth, clientHeight] = GetClientDims();
-		let elOverlay                   = document.querySelector('.SnapLinksHighlighter');
+		let elOverlay                   = SvgOverlay.Overlay;
 
 		// Our highlights cover the page, document.elementFromPoint has to look through them
 		let pointerEvents             = elOverlay.style.pointerEvents;

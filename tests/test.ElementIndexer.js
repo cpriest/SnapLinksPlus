@@ -182,7 +182,7 @@ describe('ElementIndexer', () => {
 	 * Elements are placed 100px apart vertically so each lands in its own bucket (IndexBuckets = 10).
 	 */
 	const setup = (html, positions, { obscuredBy = {} } = {}) => {
-		let els = build(`${html}<div class="SnapLinksContainer"><svg class="SnapLinksHighlighter"></svg></div>`);
+		let els = build(`${html}<div class="SnapLinksContainer"><svg id="overlay" class="SnapLinksHighlighter"></svg></div>`);
 
 		for(let [id, rect] of Object.entries(positions))
 			place(els[id], rect);
@@ -191,7 +191,7 @@ describe('ElementIndexer', () => {
 		stubHitTesting(positions, els, obscuredBy);
 
 		run('ElemDocRects = new RectMapper()');
-		run('SvgOverlay = { AddRect() {}, AddPoint() {}, AddIndexBoundaryMark() {}, Release() {} }');
+		run('SvgOverlay = { AddRect() {}, AddPoint() {}, AddIndexBoundaryMark() {}, Release() {} }').Overlay = els.overlay;
 		indexer = new(run('ElementIndexer'))();
 
 		return els;
@@ -321,16 +321,16 @@ describe('ElementIndexer', () => {
 		});
 
 		test('the highlights let document.elementFromPoint through while searching and get their own pointer-events back after (#527)', () => {
-			let els = setup(html, rects);
+			let els = setup(`<svg id="page" class="SnapLinksHighlighter"></svg>${html}`, rects);
 			indexer.UpdateIndex();
-			let { style } = document.querySelector('.SnapLinksHighlighter');
+			let { style } = els.overlay;
 			style.pointerEvents = 'auto';
 			let seen;
-			document.elementFromPoint.mockImplementation(() => { seen = style.pointerEvents; return els.mid; });
+			document.elementFromPoint.mockImplementation(() => { seen = [style.pointerEvents, els.page.style.pointerEvents]; return els.mid; });
 
 			search(400, 0, 500, 200);
 
-			expect(seen).toBe('none');
+			expect(seen).toEqual(['none', '']);	// Our highlights, not a page element with the same class
 			expect(style.pointerEvents).toBe('auto');
 		});
 	});
