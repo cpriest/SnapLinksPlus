@@ -14,8 +14,9 @@ class SvgOverlayMgr {
 	 * Creates the SvgOverlay Manager
 	 */
 	constructor() {
-		this.HighlightElemMap    = new WeakMap();
-		this.HighlightedElements = [];
+		this.HighlightedElements = [];	// The elements the action acts upon
+		this.NextElements        = [];	// The elements Prefs.SwitchGroupKey selects next
+		this.ElemRects           = { ActOn: new WeakMap(), NextOn: new WeakMap() };
 		this.AvailableRects      = [];
 
 		let Subscription = sub(ContainerElementCreated, (Container) => {
@@ -108,53 +109,68 @@ class SvgOverlayMgr {
 	/**
 	 * Called to highlight document elements using the SvgOverlay layer
 	 *
-	 * @param {CategorizedCollection|Element[]} Elements    The elements to highlight; of a collection, ActOn (all of them with LegacyElementTargeting)
+	 * @param {CategorizedCollection|Element[]} Elements    The elements to highlight; of a collection, ActOn (all of them with LegacyElementTargeting),
+	 *															and fainter NextOn
 	 *
 	 * @returns {SvgOverlayMgr}
 	 */
 	Highlight(Elements) {
-		let tElems       = Array.isArray(Elements) ? Elements : (Prefs.LegacyElementTargeting ? Elements.All : Elements.ActOn) || [],
-			tPrevElems   = this.HighlightedElements,
-			tUnhighlight = tPrevElems.filter(
-				(elem) => { return !tElems.includes(elem); },
-			),
-			tHighlight   = tElems.filter(
-				(elem) => { return !tPrevElems.includes(elem); },
-			),
-			offset       = { x: window.scrollX, y: window.scrollY },
-			style        = this.style;
+		return Array.isArray(Elements)
+			? this.Mark(Elements, [])
+			: this.Mark((Prefs.LegacyElementTargeting ? Elements.All : Elements.ActOn) || [], Elements.NextOn || []);
+	}
 
-		/* Remove highlighting of elements no longer in tElems */
-		for(let elem of tUnhighlight)
-			this.ReleaseRects(this.HighlightElemMap.get(elem));
+	/**
+	 * Draws the rects of the elements acted upon, and those of the elements selected next in a style of their own
+	 *
+	 * @param {Element[]} tActOn
+	 * @param {Element[]} tNextOn    Those in tActOn too are left out
+	 *
+	 * @returns {SvgOverlayMgr}
+	 */
+	Mark(tActOn, tNextOn) {
+		let ActedOn = new Set(tActOn);
 
-		/* Add highlights for elements new to tElems */
-		for(let elem of tHighlight) {
-
-			let tSvgRects = [];
-
-			for(let r of ElemDocRects.get(elem, offset)) {
-				tSvgRects.push(
-					this._AddRect({
-						x:      r.left,
-						y:      r.top,
-						width:  r.width,
-						height: r.height,
-						style:  style,
-						class:  'ActOn',
-					}),
-				);
-			}
-			this.HighlightElemMap.set(elem, tSvgRects);
-		}
-		this.HighlightedElements = tElems;
-
-		// this.Overlay.style.display =
-		// 	this.HighlightedElements.length
-		// 		? ''
-		// 		: 'none';
+		tNextOn                  = tNextOn.filter(elem => !ActedOn.has(elem));
+		this.UpdateRects('ActOn', this.HighlightedElements, tActOn, this.style);
+		this.UpdateRects('NextOn', this.NextElements, tNextOn, Prefs.HighlightStyles_NextElements);
+		this.HighlightedElements = tActOn;
+		this.NextElements        = tNextOn;
 
 		return this;
+	}
+
+	/**
+	 * Removes the rects of elements that are no longer marked and adds those of newly marked ones
+	 *
+	 * @param {string}    type          The class of the rects: ActOn or NextOn
+	 * @param {Element[]} tPrevElems    The elements marked so far
+	 * @param {Element[]} tElems        The elements to mark
+	 * @param {string}    style         The style of new rects
+	 */
+	UpdateRects(type, tPrevElems, tElems, style) {
+		let Now    = new Set(tElems),	// Sets, not includes(): thousands of links on a long list
+			Before = new Set(tPrevElems),
+			Rects  = this.ElemRects[type],
+			offset = { x: window.scrollX, y: window.scrollY };
+
+		for(let elem of tPrevElems) {
+			if(!Now.has(elem))
+				this.ReleaseRects(Rects.get(elem));
+		}
+		for(let elem of tElems) {
+			if(Before.has(elem))
+				continue;
+
+			Rects.set(elem, Array.from(ElemDocRects.get(elem, offset), r => this._AddRect({
+				x:      r.left,
+				y:      r.top,
+				width:  r.width,
+				height: r.height,
+				style:  style,
+				class:  type,
+			})));
+		}
 	}
 
 	AddIndexBoundaryMark(y) {
@@ -196,9 +212,9 @@ class SvgOverlayMgr {
 	 * @returns {SvgOverlayMgr}
 	 */
 	Reposition() {
-		let tPrevElems = this.HighlightedElements;
-		this.Highlight([]);
-		return this.Highlight(tPrevElems);
+		let [tActOn, tNextOn] = [this.HighlightedElements, this.NextElements];
+		this.Hide();
+		return this.Mark(tActOn, tNextOn);
 	}
 
 	/**
@@ -206,7 +222,7 @@ class SvgOverlayMgr {
 	 *
 	 * @returns {SvgOverlayMgr}
 	 */
-	Hide() { return this.Highlight([]); }
+	Hide() { return this.Mark([], []); }
 
 	/**
 	 * Releases the rects that match the given selector

@@ -70,7 +70,11 @@ class EventHandler {
 		this.onStopContextMenu = this.onStopContextMenu.bind(this);
 		this.onKeyDown         = this.onKeyDown.bind(this);
 		this.onKeyUp           = this.onKeyUp.bind(this);
+		this.onBlur            = this.onBlur.bind(this);
 		this.onMouseDown       = this.onMouseDown.bind(this);
+
+		/** @type {Set<string>}    The group keys (Prefs.SwitchGroupKey, Prefs.AddGroupKey) pressed during a drag and still down, see KeyId() */
+		this.GroupKeysDown = new Set();
 
 		docElem.addEventListener('scroll', (e) => {
 			pub(ElementPositionsChanged, {});
@@ -193,24 +197,103 @@ class EventHandler {
 	}
 
 	/**
+	 * Escape cancels the drag.  A press of Prefs.SwitchGroupKey acts upon the next group of elements in the lasso, one of
+	 *	Prefs.AddGroupKey adds the group; both are kept from the page, where they would type or be a shortcut.
+	 *
 	 * @param {KeyboardEvent} e
 	 */
 	onKeyDown(e) {
 		e = AddModsToEvent(e);
+
+		// The auto-repeat of a group key, also after the drag (Firefox on Linux does not always flag it as a repeat)
+		if(this.GroupKeysDown.has(this.KeyId(e))) {
+			e.stop();
+			return;
+		}
+		if(!this.Dragging)
+			return;
+
 		if(e.key == 'Escape') {
 			this.EndDrag(e);
 			e.stop();
+		} else if(e.key == 'Alt') {
+			e.preventDefault();	// Alt alone shows Firefox's menu bar
+		} else {
+			let switches = this.IsKey(e, Prefs.SwitchGroupKey);
+
+			if(!switches && !this.IsKey(e, Prefs.AddGroupKey))
+				return;
+			e.stop();
+			if(e.repeat)	// Held since before the drag
+				return;
+
+			this.GroupKeysDown.add(this.KeyId(e));
+			if(switches)
+				this.ElemIndex.SwitchGroup(this.SelectedElements);
+			else
+				this.ElemIndex.AddGroup(this.SelectedElements);
 		}
 	}
 
 	/**
+	 * The release of a group key pressed during the drag is kept from the page as its press was, also after the drag
+	 *
 	 * @param {KeyboardEvent} e
 	 */
 	onKeyUp(e) {
-//		e = AddModsToEvent(e);
+		e = AddModsToEvent(e);
+		if(this.GroupKeysDown.delete(this.KeyId(e))) {
+			e.stop();
+			this.EndKeyWait();
+		} else if(this.Dragging && e.key == 'Alt') {
+			e.preventDefault();	// Alt alone shows Firefox's menu bar
+		}
+	}
 
-//		if(this.CurrentSelection.IsLargeEnoughToActivate())
-//			e.stop();
+	/**
+	 * The page lost the focus: the release of a key held now goes elsewhere
+	 */
+	onBlur() {
+		this.GroupKeysDown.clear();
+		this.EndKeyWait();
+	}
+
+	/**
+	 * Stops listening to the keyboard after the drag, once no group key pressed during it is down
+	 */
+	EndKeyWait() {
+		if(this.Dragging || this.GroupKeysDown.size)
+			return;
+		document.removeEventListener('keydown', this.onKeyDown, true);
+		document.removeEventListener('keyup', this.onKeyUp, true);
+		window.removeEventListener('blur', this.onBlur);
+	}
+
+	/**
+	 * Whether the event is of the key that types the character, in either case (Shift, Caps Lock).  A key that types no ASCII
+	 *	character, eg: on a Russian layout or with Option on a Mac, is known by its place on the keyboard instead.
+	 *
+	 * @param {KeyboardEvent} e
+	 * @param {string}        char    Prefs.SwitchGroupKey or Prefs.AddGroupKey, '' for none
+	 *
+	 * @returns {boolean}
+	 */
+	IsKey(e, char) {
+		let key = String(e.key).toLowerCase();
+
+		return Boolean(char) &&
+			(key === char.toLowerCase() || (key.length === 1 && key > '~' && e.code === `Key${char.toUpperCase()}`));
+	}
+
+	/**
+	 * Identifies the physical key, whose character can change while it is down (eg: Shift pressed after it)
+	 *
+	 * @param {KeyboardEvent} e
+	 *
+	 * @returns {string}
+	 */
+	KeyId(e) {
+		return e.code || String(e.key).toLowerCase();
 	}
 
 	/**
@@ -231,6 +314,7 @@ class EventHandler {
 		this.Dragging = true;
 		this.SetContextMenuShown(false);
 		this.FirstInit();
+		this.ElemIndex.ResetGroups();	// Each drag starts with the default group, also after Shift+Escape (no DragCompleted)
 		let [clientWidth, clientHeight] = GetClientDims();
 		this.MousePos = { clientX: e.clientX, clientY: e.clientY };
 		this.CurrentSelection.SetOrigin(
@@ -253,6 +337,7 @@ class EventHandler {
 		document.addEventListener('mousemove', this.onMouseMove, true);
 		document.addEventListener('keydown', this.onKeyDown, true);
 		document.addEventListener('keyup', this.onKeyUp, true);
+		window.addEventListener('blur', this.onBlur);
 
 		this.mmTimer = setInterval(this.onMouseMoveInterval.bind(this), 30);
 	}
@@ -361,7 +446,7 @@ class EventHandler {
 
 		document.removeEventListener('mouseup', this.onMouseUp, true);
 		document.removeEventListener('mousemove', this.onMouseMove, true);
-		document.removeEventListener('keydown', this.onKeyDown, true);
+		this.EndKeyWait();
 
 //		if(document.releaseCapture)
 //			document.releaseCapture();

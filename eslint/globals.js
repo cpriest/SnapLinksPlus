@@ -14,6 +14,7 @@ module.exports = {
 		'GetDocumentDims':               'readonly',
 		'GetClientDims':                 'readonly',
 		'SamePageKey':                   'readonly',
+		'LinkPageKey':                   'readonly',
 		'UniqueLinks':                   'readonly',
 		'module':                        'readonly',
 		'pub':                           'readonly',

@@ -79,6 +79,9 @@ const DefaultPrefs = {
 	HighlightColor:     '#ff0000',
 
 	HighlightStyles_ActOnElements:       'fill-opacity: .10; stroke-width: 1px;',
+	// The group SwitchGroupKey selects next.  Magenta has the contrast of the red on white and on black, and stands apart from the red and green, also
+	//	for the color-blind.  A dashed 1px line shows half as well as the solid red one, and crispEdges loses whole sides of it in Firefox when zoomed out
+	HighlightStyles_NextElements:        'fill: #d03cd0; stroke: #d03cd0; fill-opacity: .06; stroke-width: 1.5px; stroke-dasharray: 5, 2;',
 	HighlightStyles_IndexBoundaryMarker: 'fill: rgba(128,128,128,.5);',
 
 	HighlightStyles_ObscuredPoint: 'fill: rgba(255,0,0,.80);',
@@ -99,6 +102,8 @@ const DefaultPrefs = {
 	ShowUpdateNotification: true,		// Controls whether version update notifications are shown
 
 	DisableFontWeightFiltering: false,
+	SwitchGroupKey:             'x',	// The character whose key acts on the next group of elements during a drag (see CategorizedCollection.Groups), '' for none
+	AddGroupKey:                'z',	// The character whose key adds the current group of links or buttons to those acted upon during a drag, '' for none
 
 	SmartDuplicateDetection: false,	// Treat links that lead to the same page (eg: differ only by #fragment or utm_* parameters) as duplicates
 	SkipVisitedLinks:        false,	// Open only links that are not in the browser history, needs HISTORY_PERMISSION (#475)

@@ -61,6 +61,18 @@ To get the rules of 3.2.1 and earlier, turn on "Use legacy element targeting rul
 with the greatest font size and filter out the rest.<br>
 <br>
 This can be over-ridden by holding down alt while dragging
-or disabling in options.
+or disabling in options.<br>
+<br>
+To act on another group instead, press X while dragging: the selection switches to the next group, the smaller links, then the
+buttons, checkboxes or radio buttons, and back to the first. A group is the links of one font size, the buttons of one font size,
+the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it,
+eg: 6 of 13 Links (group 1/2), and the group X selects next is marked with a dashed magenta line.<br>
+<br>
+To act on several groups of links and buttons, press Z to add the current group, then switch to another with X: the selection acts
+on both, eg: the titles and their authors. Press Z again to take a group out. Checkboxes and radio buttons are not combined with
+other groups. The counter shows how many groups are added, eg: 13 Links (group 2/2, 1 added).<br>
+<br>
+Both keys can be changed to any letter, digit or sign in the Advanced options: click the key, then press the new one. Backspace turns
+it off.
 
 <a href="http://www.google.com">Google</a>, <a style="font-weight: bold;" href="http://wikipedia.com">Wikipedia</a>

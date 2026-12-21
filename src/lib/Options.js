@@ -24,6 +24,7 @@ class Options {
 		this.UI_TYPE_CHECKBOX   = 2;
 		this.UI_TYPE_SELECT     = 3;
 		this.UI_TYPE_OPENER     = 4;
+		this.UI_TYPE_KEY        = 5;
 
 		this.throttleTimers = {};
 		this.prefs          = Prefs;
@@ -56,6 +57,10 @@ class Options {
 
 							case this.UI_TYPE_OPENER:
 								this.bindToOpener(aKey);
+								break;
+
+							case this.UI_TYPE_KEY:
+								this.bindToKey(aKey);
 								break;
 
 							case this.UI_MISSING:
@@ -218,6 +223,8 @@ class Options {
 				return this.UI_TYPE_SELECT;
 			case 'DETAILS':
 				return this.UI_TYPE_OPENER;
+			case 'BUTTON':
+				return this.UI_TYPE_KEY;
 			case 'INPUT':
 				break;
 			default:
@@ -290,6 +297,55 @@ class Options {
 		});
 		node.addEventListener('keyup', () => {
 			this.throttledUpdate(aKey, node.value);
+		});
+	}
+
+	/**
+	 * A button that shows a key (one character, '' for none).  A click waits for the next key press, which is saved; Backspace or
+	 * Delete turns the key off, Escape or leaving the button keeps it.
+	 *
+	 * @param {string} aKey
+	 */
+	bindToKey(aKey) {
+		let node      = document.getElementById(aKey),
+			recording = false,
+			record    = (on) => {
+				let key = node.dataset.key;
+
+				recording        = on;
+				node.textContent = on ? 'Press a key…' : { '': 'None', ' ': 'Space' }[key] || key.toUpperCase();
+				node.classList.toggle('recording', on);
+			},
+			set       = (key) => {
+				let keys;
+
+				node.dataset.key = key;
+				record(false);
+				keys = $A($('BUTTON.Key')).map(button => button.dataset.key).filter(Boolean);
+
+				$('#SameKeyNote')[0].hidden = new Set(keys).size == keys.length;
+			};
+
+		set(this.prefs[aKey]);
+
+		node.addEventListener('click', () => {
+			node.focus();	// Not every browser focuses a clicked button, eg: on a Mac
+			record(true);
+		});
+		node.addEventListener('blur', () => record(false));
+		node.addEventListener('keydown', (e) => {
+			let clears = e.key == 'Backspace' || e.key == 'Delete';
+
+			if(e.key == 'Tab' || e.ctrlKey || e.altKey || e.metaKey || !(recording || clears))
+				return;
+
+			e.preventDefault();
+			if(e.key == 'Escape') {
+				record(false);
+			} else if(clears || (e.key.length === 1 && !e.repeat)) {	// Not the held Space that started it, nor Shift, F5, ...
+				set(clears ? '' : e.key.toLowerCase());
+				this.throttledUpdate(aKey, node.dataset.key);
+			}
 		});
 	}
 

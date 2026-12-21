@@ -159,8 +159,10 @@ class SelectionRect {
 			'background-color: transparent;';
 		this.elRect.style.cssText =
 			'visibility: visible; outline: 3px dashed #009900; position: absolute; overflow: visible; z-index: 1; background-color: transparent;';
+		// See-through, for the links below it; less than .62 and the white text is hard to read on a white page (WCAG contrast 4.5)
 		this.elRect.firstElementChild.style.cssText =
-			'position: absolute; background: rgba(32,33,36,.92); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; ' +
+			'position: absolute; background: rgba(32,33,36,.65); text-shadow: 0 0 2px #000, 0 0 3px #000; ' +
+			'border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; ' +
 			'font: 600 12px/16px system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .2px; white-space: nowrap; color: #ffffff; ' +
 			'box-shadow: 0 2px 8px rgba(0,0,0,.3);';
 
@@ -202,6 +204,10 @@ class SelectionRect {
 
 		let { width, height } = this.dims;
 
+		// Not by the clipped rect: in a drag that starts at the edge of the page it does not begin at the origin
+		this.InvertedHorizontally = right < this.dims.originLeft;
+		this.InvertedVertically   = bottom < this.dims.originTop;
+
 		/* Based on current fixed style */
 		this.dims
 			.SetBottomRight(bottom, right)
@@ -227,17 +233,31 @@ class SelectionRect {
 	}
 
 	/**
-	 * Sets the label for the rect to the number of elements the action will act upon, eg: "3 Links" or "2 Checkboxes"
+	 * Sets the label for the rect to the number of elements the action will act upon, eg: "3 Links" or "2 Checkboxes".
+	 *	When the lasso holds other groups too (see CategorizedCollection.Groups), also of how many, and which group: "6 of 13 Links (group 1/2)";
+	 *	after the user added groups (Prefs.AddGroupKey), each kind and how many groups: "5 Links + 2 Clickable (group 3/4, 2 added)"
 	 *
 	 * @param {CategorizedCollection} Elements    The selected elements, links are counted once per page (see UniqueLinks())
 	 *
 	 * @returns {SelectionRect}
 	 */
 	SetCounter(Elements) {
-		let type  = Elements.GreatestType || CT_LINKS,
-			count = type == CT_LINKS ? UniqueLinks(Elements.Links).length : Elements.Counts.get(type);
+		let types    = Elements.ActTypes?.length ? Elements.ActTypes : [Elements.GreatestType || CT_LINKS],
+			added    = Elements.AddedCount || 0,
+			groups   = Elements.Groups || [],
+			links    = (elems) => UniqueLinks(elems).length,
+			filtered = Elements.FilteredClickable?.length || 0,
+			label    = types.map((type) => {
+				let count = type == CT_LINKS ? links(Elements.Links) : Elements.Counts.get(type),
+					total = type == CT_LINKS ? links(Elements.Links.concat(Elements.FilteredLinks || [])) : count + (type == CT_CLICKABLE ? filtered : 0);
 
-		this.elRect.firstElementChild.textContent = `${count} ${type}`;
+				return `${count}${total > count ? ` of ${total}` : ''} ${type}`;
+			}).join(' + ');
+
+		if(groups.length > 1)
+			label += ` (group ${groups.findIndex(group => group.Key === Elements.GroupKey) + 1}/${groups.length}${added ? `, ${added} added` : ''})`;
+
+		this.elRect.firstElementChild.textContent = label;
 
 		return this.AlignCounter();
 	}
@@ -251,25 +271,34 @@ class SelectionRect {
 		let style = this.elRect.firstElementChild.style,
 			inset = Prefs.SelectionLabel_CursorMargin + 'px';
 
-		let InvertedHorizontally = this.dims.originLeft != this.dims.left,
-			InvertedVertically   = this.dims.originTop != this.dims.top;
-
 		[style.right, style.left] =
-			!InvertedHorizontally
+			!this.InvertedHorizontally
 			? [inset, '']
 			: ['', inset];
 		[style.bottom, style.top] =
-			!InvertedVertically
+			!this.InvertedVertically
 			? [inset, '']
 			: ['', inset];
 
 		// move slightly to the right for not to be blocked by mouse pointer
-		if(InvertedHorizontally && InvertedVertically)
+		if(this.InvertedHorizontally && this.InvertedVertically)
 			style.left = (Prefs.SelectionLabel_CursorMargin + 16) + 'px';
 
 		style.display = Prefs.ShowNumberOfLinks
 						? ''
 						: 'none';
+
+		// Near the edge of the window the label moves in as far as it needs to, so it shows in full and stays at the cursor
+		style.transform = '';
+		if(Prefs.ShowNumberOfLinks) {
+			let { left, right, top, bottom } = this.elRect.firstElementChild.getBoundingClientRect(),
+				[clientWidth, clientHeight]  = GetClientDims(),
+				shift                        = (start, end, size) => Math.ceil(Math.max(-start, 0)) || Math.floor(Math.min(size - end, 0)),
+				[x, y]                       = [shift(left, right, clientWidth), shift(top, bottom, clientHeight)];
+
+			if(x || y)
+				style.transform = `translate(${x}px, ${y}px)`;
+		}
 
 		return this;
 	}

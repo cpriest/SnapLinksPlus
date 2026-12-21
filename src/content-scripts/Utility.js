@@ -1,7 +1,7 @@
 "use strict";
 
 
-/* exported CreateElement, dir, RateReporter, AddModsToEvent, GetClientDims, SamePageKey, UniqueLinks */
+/* exported CreateElement, dir, RateReporter, AddModsToEvent, GetClientDims, SamePageKey, LinkPageKey, UniqueLinks */
 
 /**
  * Handy shortcut for creating an element or element tree
@@ -172,25 +172,36 @@ function SamePageKey(href) {
 const SamePageKeys = new Map();
 
 /**
- * Removes the links that lead to the same page as an earlier link, see SamePageKey(), when Prefs.SmartDuplicateDetection is on;
- *	otherwise only links with exactly the same href are removed.
+ * Returns the page a link leads to, the same for links that are duplicates: see SamePageKey() when Prefs.SmartDuplicateDetection is on,
+ *	otherwise the href.
+ *
+ * @param {HTMLAnchorElement} elem    The link
+ *
+ * @returns {string}
+ */
+function LinkPageKey(elem) {
+	let key = elem.href;
+
+	if(Prefs.SmartDuplicateDetection) {
+		if(!SamePageKeys.has(key))
+			SamePageKeys.set(key, SamePageKey(key));
+		key = SamePageKeys.get(key);
+	}
+	return key;
+}
+
+/**
+ * Removes the links that lead to the same page as an earlier link, see LinkPageKey()
  *
  * @param {HTMLAnchorElement[]} Links    The links, in document order
  *
  * @returns {HTMLAnchorElement[]}    The first link to each page, in the same order
  */
 function UniqueLinks(Links) {
-	let seen  = new Set(),
-		smart = Prefs.SmartDuplicateDetection;
+	let seen = new Set();
 
 	return Links.filter((elem) => {
-		let key = elem.href;
-
-		if(smart) {
-			if(!SamePageKeys.has(key))
-				SamePageKeys.set(key, SamePageKey(key));
-			key = SamePageKeys.get(key);
-		}
+		let key = LinkPageKey(elem);
 
 		if(seen.has(key))
 			return false;
