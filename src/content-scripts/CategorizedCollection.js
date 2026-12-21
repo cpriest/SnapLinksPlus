@@ -231,7 +231,7 @@ class CategorizedCollection {
 
 			let ActedGroups = this.Groups.filter(group => group === Acted || this.IsAdded(group));
 
-			this.ActTypes     = [CT_LINKS, CT_CLICKABLE, CT_CHECKBOXES, CT_RADIOBUTTONS].filter(type => ActedGroups.some(group => group.Type == type));
+			this.ActTypes = [CT_LINKS, CT_CLICKABLE, CT_CHECKBOXES, CT_RADIOBUTTONS].filter(type => ActedGroups.some(group => group.Type == type));
 
 			for(let type of COMBINABLE) {
 				if(this.ActTypes.includes(type))

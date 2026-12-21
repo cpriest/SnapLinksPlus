@@ -270,7 +270,8 @@ class EventHandler {
 	}
 
 	/**
-	 * Whether the event is of the key that types the character, in either case (Shift, Caps Lock)
+	 * Whether the event is of the key that types the character, in either case (Shift, Caps Lock).  A key that types no Latin
+	 *	character, eg: on a Russian layout or with Option on a Mac, is known by its place on the keyboard instead.
 	 *
 	 * @param {KeyboardEvent} e
 	 * @param {string}        char    Prefs.SwitchGroupKey or Prefs.AddGroupKey, '' for none
@@ -278,7 +279,10 @@ class EventHandler {
 	 * @returns {boolean}
 	 */
 	IsKey(e, char) {
-		return Boolean(char) && String(e.key).toLowerCase() === char.toLowerCase();
+		let key = String(e.key).toLowerCase();
+
+		return Boolean(char) &&
+			(key === char.toLowerCase() || (key.length === 1 && key > '~' && e.code === `Key${char.toUpperCase()}`));
 	}
 
 	/**

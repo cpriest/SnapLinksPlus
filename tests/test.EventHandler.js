@@ -438,6 +438,31 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		expect(label()).toBe('2 Links (1/2)');
 	});
 
+	test.each([
+		['a Russian layout', 'ч', 'я'],
+		['Option on a Mac', '≈', 'Ω'],
+	])('x and z work by their place on the keyboard when they type no Latin letter: %s', async (_case, x, z) => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		expect(keyEvent('keydown', x, { code: 'KeyX' }).defaultPrevented).toBe(true);
+		expect(keyEvent('keyup', x, { code: 'KeyX' }).defaultPrevented).toBe(true);
+		expect(label()).toBe('2 Links (2/2)');
+		keyEvent('keydown', z, { code: 'KeyZ' });
+		expect(label()).toBe('2 Links (2/2, 1 added)');
+	});
+
+	test('a Latin layout goes by the letter, not the place: on a German keyboard z types y at KeyZ', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		expect(keyEvent('keydown', 'y', { code: 'KeyZ' }).defaultPrevented).toBe(false);
+		keyEvent('keydown', 'z', { code: 'KeyY' });
+		expect(label()).toBe('2 Links (1/2, 1 added)');
+	});
+
 	test('the auto-repeat of x held since before the drag switches nothing', async () => {
 		await setup();
 		down(50, 50);

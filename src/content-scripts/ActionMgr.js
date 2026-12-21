@@ -185,7 +185,7 @@ class ActionMgr {
 		if(Prefs.DevMode && Prefs.Dev_Log_ActionMessages)
 			console.log('ActUpon(%s) - %o', types.join(', '), SelectedElements);
 
-		// Links first, the other kinds are acted upon in the page, and a click could leave it
+		// Links first, a click on a button could leave the page
 		for(let type of types)
 			this.ActUponType(type, SelectedElements, e);
 	}
