@@ -71,7 +71,7 @@ describe('theme', () => {
 });
 
 describe('markup matches the code', () => {
-	const controls = () => Array.from(document.querySelectorAll('input[id], select[id], textarea[id], details[id]'));
+	const controls = () => Array.from(document.querySelectorAll('input[id], select[id], textarea[id], details[id], button.Key'));
 
 	beforeEach(() => load());
 
@@ -171,18 +171,88 @@ describe('saving preferences', () => {
 		expect(stored().OpenTabs).toBe(run('TABS_OPEN_END'));
 	});
 
-	test.each(['SwitchGroupKey', 'AddGroupKey'])('%s is one character, shown and saved as typed; empty turns it off', async (id) => {
-		expect([el(id).type, el(id).maxLength, el(id).value]).toEqual(['text', 1, run('DefaultPrefs')[id]]);
+	describe('a key: a click waits for the next key press, which is saved', () => {
+		const press = (id, key, init = {}) => {
+			let e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key, ...init });
+			el(id).dispatchEvent(e);
+			return e;
+		};
 
-		el(id).value = 'q';
-		change(el(id), 'input');
-		await flush();
-		expect(stored()[id]).toBe('q');
+		test.each([['SwitchGroupKey', 'X'], ['AddGroupKey', 'Z']])('%s: click, press q, and it is q', async (id, shown) => {
+			expect(el(id).textContent).toBe(shown);
 
-		el(id).value = '';
-		change(el(id), 'input');
-		await flush();
-		expect(stored()[id]).toBe('');
+			el(id).click();
+			expect(el(id).textContent).toBe('Press a key…');
+			expect(el(id).classList.contains('recording')).toBe(true);
+
+			expect(press(id, 'Q', { shiftKey: true }).defaultPrevented).toBe(true);
+			expect(el(id).textContent).toBe('Q');
+			expect(el(id).classList.contains('recording')).toBe(false);
+
+			await flush();
+			expect(stored()[id]).toBe('q');
+		});
+
+		test.each(['Backspace', 'Delete'])('%s turns the key off, waiting for a key or not', async (key) => {
+			el('AddGroupKey').click();
+			press('AddGroupKey', key);
+			press('SwitchGroupKey', key);
+			await flush();
+
+			expect([el('AddGroupKey').textContent, el('SwitchGroupKey').textContent]).toEqual(['None', 'None']);
+			expect([stored().AddGroupKey, stored().SwitchGroupKey]).toEqual(['', '']);
+		});
+
+		test('Escape, or leaving the button, keeps the key', async () => {
+			el('SwitchGroupKey').click();
+			press('SwitchGroupKey', 'Escape');
+			expect(el('SwitchGroupKey').textContent).toBe('X');
+
+			el('SwitchGroupKey').click();
+			el('SwitchGroupKey').dispatchEvent(new Event('blur'));
+			expect(el('SwitchGroupKey').textContent).toBe('X');
+			press('SwitchGroupKey', 'q');
+			await flush();
+
+			expect(stored().SwitchGroupKey).toBeUndefined();
+		});
+
+		test('keys without a character, and the held Enter or Space that started it, are not taken', () => {
+			el('SwitchGroupKey').click();
+
+			expect(['Shift', 'F5', 'ArrowDown', 'Enter'].map(key => press('SwitchGroupKey', key).defaultPrevented)).toEqual([true, true, true, true]);
+			expect(press('SwitchGroupKey', ' ', { repeat: true }).defaultPrevented).toBe(true);
+			expect(el('SwitchGroupKey').textContent).toBe('Press a key…');
+		});
+
+		test('Tab and the shortcuts of the browser are left alone', () => {
+			el('SwitchGroupKey').click();
+
+			expect(press('SwitchGroupKey', 'Tab').defaultPrevented).toBe(false);
+			expect(press('SwitchGroupKey', 'w', { ctrlKey: true }).defaultPrevented).toBe(false);
+			expect(el('SwitchGroupKey').textContent).toBe('Press a key…');
+		});
+
+		test('a space is shown by its name', () => {
+			el('SwitchGroupKey').click();
+			press('SwitchGroupKey', ' ');
+
+			expect(el('SwitchGroupKey').textContent).toBe('Space');
+		});
+
+		test('the same key for both shows a warning, until one of them is changed or turned off', () => {
+			expect(el('SameKeyNote').hidden).toBe(true);
+
+			el('AddGroupKey').click();
+			press('AddGroupKey', 'x');
+			expect(el('SameKeyNote').hidden).toBe(false);
+
+			press('SwitchGroupKey', 'Backspace');
+			expect(el('SameKeyNote').hidden).toBe(true);
+
+			press('AddGroupKey', 'Backspace');
+			expect(el('SameKeyNote').hidden).toBe(true);
+		});
 	});
 
 	test('a checkbox with data-checked/data-unchecked saves those values: checking "Use local storage" moves the settings to local', async () => {

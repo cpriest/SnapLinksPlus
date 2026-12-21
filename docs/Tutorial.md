@@ -71,6 +71,7 @@ To act on several groups of links and buttons, press Z to add the current group,
 on both, eg: the titles and their authors. Press Z again to take a group out. Checkboxes and radio buttons are not combined with
 other groups. The counter shows how many groups are added, eg: 7 Links (2/3, 1 added).<br>
 <br>
-Both keys can be changed to any letter, digit or sign, or turned off (left empty), in the Advanced options.
+Both keys can be changed to any letter, digit or sign in the Advanced options: click the key, then press the new one. Backspace turns
+it off.
 
 <a href="http://www.google.com">Google</a>, <a style="font-weight: bold;" href="http://wikipedia.com">Wikipedia</a>

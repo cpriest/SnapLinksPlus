@@ -65,6 +65,9 @@
 		SELECT, BUTTON { padding: 3px 6px; background-color: var(--control); border: 1px solid var(--control-line); }
 		SELECT:enabled:hover, BUTTON:enabled:hover { background-color: var(--control-hover); }
 		INPUT[type=text], TEXTAREA { padding: 3px 6px; background: var(--field); border: 1px solid var(--field-line); }
+		BUTTON.Key { min-width: 110px; cursor: pointer; }
+		BUTTON.Key.recording { border-color: var(--accent); }
+		#SameKeyNote { margin: 0px 0px 8px; font-weight: bold; }
 		INPUT[type=checkbox] { accent-color: var(--accent); }
 		INPUT[type=color] { width: 36px; height: 22px; margin: 0px 4px 0px 0px; padding: 1px 2px; vertical-align: middle; cursor: pointer;
 			background-color: var(--control); border: 1px solid var(--control-line); border-radius: 4px; }
@@ -238,17 +241,18 @@
 
 	<label title="A selection acts on the links with the largest text.  Press this key while selecting to switch to the next group: the smaller links, then the buttons, checkboxes or radio buttons.
 &bull;  A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons.  After a switch the counter shows which group of how many, eg: 3 Links (2/3).
-&bull;  Any letter, digit or sign; leave it empty to turn this off.">
+&bull;  Click the key, then press the new one: a letter, digit or sign.  Backspace turns it off, Escape keeps the old one.">
 		<span>Key to switch to the next group of elements while selecting</span>
-		<input type="text" size="2" maxlength="1" id="SwitchGroupKey">
+		<button type="button" class="Key" id="SwitchGroupKey"></button>
 	</label>
 
 	<label title="Press this key while selecting to add the group of links or buttons the selection acts on, then switch to another one: the selection acts on both, eg: the titles and their authors.  Press it again to take the group out.
 &bull;  Checkboxes and radio buttons are not combined with other groups.  The counter shows how many groups are added, eg: 7 Links (2/3, 1 added).
-&bull;  Any letter, digit or sign; leave it empty to turn this off.">
+&bull;  Click the key, then press the new one: a letter, digit or sign.  Backspace turns it off, Escape keeps the old one.">
 		<span>Key to add a group of links or buttons to the selection</span>
-		<input type="text" size="2" maxlength="1" id="AddGroupKey">
+		<button type="button" class="Key" id="AddGroupKey"></button>
 	</label>
+	<p id="SameKeyNote" hidden>Both keys are the same: it switches to the next group and adds none.</p>
 
 	<label title="Open or copy only one link per page, even when the links differ in http/https, www., a trailing slash, the #anchor or tracking parameters such as utm_source.
 &bull;  When off, only links with exactly the same address are treated as duplicates.">
