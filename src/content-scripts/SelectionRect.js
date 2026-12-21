@@ -159,8 +159,10 @@ class SelectionRect {
 			'background-color: transparent;';
 		this.elRect.style.cssText =
 			'visibility: visible; outline: 3px dashed #009900; position: absolute; overflow: visible; z-index: 1; background-color: transparent;';
+		// See-through, for the links below it; less than .62 and the white text is hard to read on a white page (WCAG contrast 4.5)
 		this.elRect.firstElementChild.style.cssText =
-			'position: absolute; background: rgba(32,33,36,.92); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; ' +
+			'position: absolute; background: rgba(32,33,36,.65); text-shadow: 0 0 2px #000, 0 0 3px #000; ' +
+			'border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; ' +
 			'font: 600 12px/16px system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .2px; white-space: nowrap; color: #ffffff; ' +
 			'box-shadow: 0 2px 8px rgba(0,0,0,.3);';
 

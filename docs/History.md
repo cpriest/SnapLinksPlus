@@ -5,6 +5,7 @@ Unreleased
 * Fixed (Firefox): Alt pressed and released during a selection, before the mouse button, could open the menu bar
 * Fixed: radio buttons were not highlighted when the selection acted on them
 * Fixed: in a selection started at the left or top edge of the page, the counter stayed at that edge. It is always at the mouse pointer now
+* Selection: the counter is see-through, so the links below it can be seen
 * Fixed: of several links to the same page, the selection highlighted only one, so eg: an author named in each row looked selected in one row only. Each of them is highlighted now, except a picture or a number (a thumbnail, an avatar, a duration) next to a link to the same page that shows words (#613)
 * Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
 * Fixed: a press of the mouse button that does not become a selection, eg: a right-click, no longer puts Snap Links' elements into the page for as long as the button is held. Some web editors saved them into the text (#355)
