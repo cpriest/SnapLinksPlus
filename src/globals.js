@@ -103,7 +103,8 @@ const DefaultPrefs = {
 	SmartDuplicateDetection: false,	// Treat links that lead to the same page (eg: differ only by #fragment or utm_* parameters) as duplicates
 	SkipVisitedLinks:        false,	// Open only links that are not in the browser history, needs HISTORY_PERMISSION (#475)
 
-	SetOwnershipTabID_FF: false,	// Whether or not to set tab.openerTabId in Firefox on tab creation
+	SetOwnershipTabID_FF:     false,	// Whether or not to set tab.openerTabId in Firefox on tab creation
+	SelectNeighborOnClose_FF: false,	// With SetOwnershipTabID_FF, closing a new tab selects the tab next to it, not the tab the links came from (#484)
 
 	NewTabDelayMS:          50,	// The delay in ms between new tabs being opened
 	SingleOpenQueue:        false,	// Open each selection after the ones before it (#534), instead of all at once (#599)
