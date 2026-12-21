@@ -329,6 +329,24 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		expect(label()).toBe('3 Checkboxes (group 1/3)');
 	});
 
+	test('the group x selects next is marked in the lasso, fainter; nothing outside the lasso is', async () => {
+		await setup();
+		let marked = (css) => Array.from(container().querySelectorAll(css)).filter(r => r.style.display !== 'none')
+			.map(r => `${r.getAttribute('y')},${r.getAttribute('x')}`).sort();
+		down(50, 50);
+		move(450, 125);
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['100,100', '100,300'], []]);
+
+		move(450, 200);
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['100,100', '100,300'], ['135,100', '135,300']]);
+
+		tap('x');
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['135,100', '135,300'], ['100,100', '100,300']]);
+
+		move(250, 125);
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['100,100'], []]);
+	});
+
 	test('a press after the last group goes back to the first', async () => {
 		await setup();
 		down(50, 50);

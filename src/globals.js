@@ -79,6 +79,7 @@ const DefaultPrefs = {
 	HighlightColor:     '#ff0000',
 
 	HighlightStyles_ActOnElements:       'fill-opacity: .10; stroke-width: 1px;',
+	HighlightStyles_NextElements:        'fill: #2f80ed; stroke: #2f80ed; fill-opacity: .06; stroke-opacity: .7; stroke-width: 1px; stroke-dasharray: 3, 2;',	// The next group
 	HighlightStyles_IndexBoundaryMarker: 'fill: rgba(128,128,128,.5);',
 
 	HighlightStyles_ObscuredPoint: 'fill: rgba(255,0,0,.80);',

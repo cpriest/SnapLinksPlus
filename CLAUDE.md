@@ -67,7 +67,7 @@ The background is a Firefox **event page** and a Chrome **service worker**: both
 | `CategorizedCollection.js` | Buckets elements into Links / Clickable / Checkboxes / RadioButtons; `GreatestType` picks the action. |
 | `ActionMgr.js` | Acts on the greatest category. Links go to background via `runtime.sendMessage`. |
 | `SelectionRect.js` | `Rect`/`DocRect` geometry and the lasso DOM (`DIV.SnapLinksContainer`, counter label). |
-| `SvgOverlay.js` | SVG highlight layer; styles come from `Prefs.HighlightStyles_*`. |
+| `SvgOverlay.js` | SVG highlight layer: `ActOn`, and fainter `NextOn` (the group `SwitchGroupKey` selects next); styles come from `Prefs.HighlightStyles_*`. |
 | `background.js` | Messages: `OpenUrlsInTabs` (serialized on a promise chain; `TABS_OPEN_*` placement), `CopyToClipboard`, `ReloadExtension` (dev), context-menu timing and drag-recovery state (#400), install/update notifications (fixed ids, clicks handled by a top-level listener), the all-sites permission check on install/update (MV3), storage migration at 3.1.7. |
 | `src/lib/Options.js`, `src/html/options.html` | Options page, driven by `DefaultPrefs` keys. |
 

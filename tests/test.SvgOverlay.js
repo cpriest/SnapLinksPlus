@@ -137,6 +137,27 @@ describe('Highlight', () => {
 		expect(overlay.Overlay.children.length).toBe(count);
 	});
 
+	test('marks the elements of the next group in a style of their own, also after the page moved, until the drag ends (NextOn)', () => {
+		run('(c) => pub(ElementsSelected, c)')({ ActOn: [els.a], NextOn: [els.c] });
+		expect([rects(), rects('rect.NextOn')]).toEqual([[[10, 10, 100, 20]], [[0, 200, 50, 20]]]);
+		expect(container.querySelector('rect.NextOn').style.cssText).toBe(run('Prefs.HighlightStyles_NextElements'));
+
+		overlay.Reposition();
+		expect([rects(), rects('rect.NextOn')]).toEqual([[[10, 10, 100, 20]], [[0, 200, 50, 20]]]);
+
+		run('(c) => pub(ElementsSelected, c)')({ ActOn: [els.c], NextOn: [els.a] });
+		expect([rects(), rects('rect.NextOn')]).toEqual([[[0, 200, 50, 20]], [[10, 10, 100, 20]]]);
+
+		run('pub(DragCompleted, {})');
+		expect([rects(), rects('rect.NextOn')]).toEqual([[], []]);
+	});
+
+	test('an element highlighted already is not marked as the next too, eg: with LegacyElementTargeting, which highlights every kind', () => {
+		run('(c) => pub(ElementsSelected, c)')({ ActOn: [els.a, els.c], NextOn: [els.c, els.b] });
+
+		expect(rects('rect.NextOn')).toEqual([[10, 50, 50, 20], [10, 80, 50, 20]]);
+	});
+
 	test('Hide (DragCompleted) removes every highlight', () => {
 		select('a', 'b');
 

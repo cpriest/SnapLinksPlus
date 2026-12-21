@@ -106,6 +106,20 @@ class CategorizedCollection {
 	}
 
 	/**
+	 * The elements Prefs.SwitchGroupKey selects next, which are marked: those of NextGroup, unless they are acted upon already
+	 *
+	 * @returns {Element[]}
+	 */
+	get NextOn() {
+		let key  = this.NextGroup?.Key,
+			next = this.Groups.find(group => group.Key === key);
+
+		if(!Prefs.SwitchGroupKey || !next || key === this.GroupKey || this.IsAdded(next))
+			return [];
+		return next.Type == CT_LINKS ? this.ShownLinks(next.Elements) : next.Elements;
+	}
+
+	/**
 	 * The number of groups in the collection that the user added, see IsAdded()
 	 *
 	 * @returns {number}
@@ -113,18 +127,20 @@ class CategorizedCollection {
 	get AddedCount() { return this.Groups.filter(group => this.IsAdded(group)).length; }
 
 	/**
-	 * Of the links acted upon, those that show their page (see LinkPageKey()) best: in words only, else in words over a picture,
+	 * Of the given links, those that show their page (see LinkPageKey()) best: in words only, else in words over a picture,
 	 *	else at all. So a video's title has a box and its thumbnail, "Now playing" on it or not, and "12:34" have none, while an
 	 *	author named in each row has one in each row (#613)
 	 *
+	 * @param {Element[]} [Links]    The links acted upon, or those of a group
+	 *
 	 * @returns {Element[]}
 	 */
-	ShownLinks() {
+	ShownLinks(Links = this.Links) {
 		let Pages = new Map(),
 			Shown = new Set(),
 			Rank  = (elem) => (this.ShowsLabel(elem) ? (this.ShowsPicture(elem) ? 1 : 2) : 0);
 
-		for(let elem of this.Links) {
+		for(let elem of Links) {
 			let key = LinkPageKey(elem);
 
 			if(!Pages.has(key))
@@ -137,7 +153,7 @@ class CategorizedCollection {
 
 			links.forEach((elem, i) => ranks[i] === best && Shown.add(elem));
 		}
-		return this.Links.filter(elem => Shown.has(elem));
+		return Links.filter(elem => Shown.has(elem));
 	}
 
 	/**

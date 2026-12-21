@@ -66,7 +66,7 @@ or disabling in options.<br>
 To act on another group instead, press X while dragging: the selection switches to the next group, the smaller links, then the
 buttons, checkboxes or radio buttons, and back to the first. A group is the links of one font size, the buttons of one font size,
 the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it,
-eg: 6 of 13 Links (group 1/2).<br>
+eg: 6 of 13 Links (group 1/2), and the group X selects next is marked in a faint blue.<br>
 <br>
 To act on several groups of links and buttons, press Z to add the current group, then switch to another with X: the selection acts
 on both, eg: the titles and their authors. Press Z again to take a group out. Checkboxes and radio buttons are not combined with

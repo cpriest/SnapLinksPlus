@@ -259,6 +259,7 @@ describe('groups to switch between during a drag (SwitchGroupKey)', () => {
 	beforeEach(() => {
 		useScores();
 		run('Prefs.DisableFontWeightFiltering = false');
+		run('Prefs.SwitchGroupKey = "x"');
 	});
 
 	test('are each kind at each font size: kinds in order, the largest font first', () => {
@@ -300,6 +301,23 @@ describe('groups to switch between during a drag (SwitchGroupKey)', () => {
 
 		expect(keys(c)).toEqual(['Checkboxes', 'Radio Buttons', 'Links 1650', 'Links 1240', 'Clickable 1440']);
 		expect(c.GroupKey).toBe('Checkboxes');
+	});
+
+	test('the elements the switch key selects next: those of the next group, none without another group or without a key', () => {
+		expect(ElementsOf(choose().NextOn)).toEqual(['u1', 'u2']);
+		expect(ElementsOf(choose('Links 1240').NextOn)).toEqual(['b1']);
+		expect(ElementsOf(choose('Radio Buttons').NextOn)).toEqual(['t1', 't2']);
+		expect(new(run('CategorizedCollection'))(build('<a id="t1" href="/t1" data-score="1650">Title one</a>')).NextOn).toEqual([]);
+		expect(make().NextOn).toEqual([]);
+
+		run('Prefs.SwitchGroupKey = ""');
+		expect(choose().NextOn).toEqual([]);
+	});
+
+	test('a next group that was added is acted upon already, so it is not marked as the next', () => {
+		let c = new(run('CategorizedCollection'))(build(Markup), group('Links 1650'), [group('Links 1240')]);
+
+		expect(c.NextOn).toEqual([]);
 	});
 
 	test('after the last group comes the first', () => {
