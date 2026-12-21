@@ -65,11 +65,12 @@ or disabling in options.<br>
 <br>
 To act on another group instead, press X while dragging: the selection switches to the next group, the smaller links, then the
 buttons, checkboxes or radio buttons, and back to the first. A group is the links of one font size, the buttons of one font size,
-the checkboxes, or the radio buttons. After a switch the counter shows which group of how many, eg: 3 Links (2/3).<br>
+the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it,
+eg: 6 of 13 Links (group 1/2).<br>
 <br>
 To act on several groups of links and buttons, press Z to add the current group, then switch to another with X: the selection acts
 on both, eg: the titles and their authors. Press Z again to take a group out. Checkboxes and radio buttons are not combined with
-other groups. The counter shows how many groups are added, eg: 7 Links (2/3, 1 added).<br>
+other groups. The counter shows how many groups are added, eg: 13 Links (group 2/2, 1 added).<br>
 <br>
 Both keys can be changed to any letter, digit or sign in the Advanced options: click the key, then press the new one. Backspace turns
 it off.

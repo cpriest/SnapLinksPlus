@@ -28,7 +28,7 @@ const PICTURES = 'img, picture, video, canvas, input[type="image"]';
  * @property {HTMLInputElement[]}	Checkboxes		The INPUT elements in the collection that are checkboxes
  * @property {HTMLInputElement[]}	RadioButtons	The INPUT elements in the collection that are radio buttons
  *
- * @property {ElementGroup[]}		Groups			In category order, the largest font first; Prefs.SwitchGroupKey moves between them
+ * @property {ElementGroup[]}		Groups			In category order, the largest font first, starting with the one acted upon by default; Prefs.SwitchGroupKey moves between them
  * @property {string|undefined}		GroupKey		The key of the group the action acts upon
  * @property {GroupId|undefined}	ChosenGroup		The group the user switched to during this drag, undefined until they do
  * @property {GroupId[]}			AddedGroups		The groups of links and clickable elements the user added during this drag (Prefs.AddGroupKey),
@@ -217,6 +217,11 @@ class CategorizedCollection {
 		}
 		if(!GreatestCount && this.Clickable.length)
 			this.GreatestType = CT_CLICKABLE;
+
+		// The group acted upon by default is the first
+		let Main = this.Groups.findIndex(group => group.Type == this.GreatestType);
+
+		this.Groups.push(...this.Groups.splice(0, Math.max(Main, 0)));
 
 		// The action acts upon the group the user switched to, or the largest of its kind (eg: after Alt changed the groups), else of the greatest kind,
 		//	and upon the groups the user added

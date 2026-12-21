@@ -228,21 +228,28 @@ class SelectionRect {
 
 	/**
 	 * Sets the label for the rect to the number of elements the action will act upon, eg: "3 Links" or "2 Checkboxes".
-	 *	After the user switched groups during the drag (Prefs.SwitchGroupKey), also which group of how many, eg: "3 Links (2/4)";
-	 *	after they added groups (Prefs.AddGroupKey), each kind and how many groups, eg: "5 Links + 2 Clickable (3/4, 2 added)"
+	 *	When the lasso holds other groups too (see CategorizedCollection.Groups), also of how many, and which group: "6 of 13 Links (group 1/2)";
+	 *	after the user added groups (Prefs.AddGroupKey), each kind and how many groups: "5 Links + 2 Clickable (group 3/4, 2 added)"
 	 *
 	 * @param {CategorizedCollection} Elements    The selected elements, links are counted once per page (see UniqueLinks())
 	 *
 	 * @returns {SelectionRect}
 	 */
 	SetCounter(Elements) {
-		let types  = Elements.ActTypes?.length ? Elements.ActTypes : [Elements.GreatestType || CT_LINKS],
-			added  = Elements.AddedCount || 0,
-			groups = Elements.Groups || [],
-			label  = types.map(type => `${type == CT_LINKS ? UniqueLinks(Elements.Links).length : Elements.Counts.get(type)} ${type}`).join(' + ');
+		let types    = Elements.ActTypes?.length ? Elements.ActTypes : [Elements.GreatestType || CT_LINKS],
+			added    = Elements.AddedCount || 0,
+			groups   = Elements.Groups || [],
+			links    = (elems) => UniqueLinks(elems).length,
+			filtered = Elements.FilteredClickable?.length || 0,
+			label    = types.map((type) => {
+				let count = type == CT_LINKS ? links(Elements.Links) : Elements.Counts.get(type),
+					total = type == CT_LINKS ? links(Elements.Links.concat(Elements.FilteredLinks || [])) : count + (type == CT_CLICKABLE ? filtered : 0);
 
-		if((Elements.ChosenGroup !== undefined || added) && groups.length > 1)
-			label += ` (${groups.findIndex(group => group.Key === Elements.GroupKey) + 1}/${groups.length}${added ? `, ${added} added` : ''})`;
+				return `${count}${total > count ? ` of ${total}` : ''} ${type}`;
+			}).join(' + ');
+
+		if(groups.length > 1)
+			label += ` (group ${groups.findIndex(group => group.Key === Elements.GroupKey) + 1}/${groups.length}${added ? `, ${added} added` : ''})`;
 
 		this.elRect.firstElementChild.textContent = label;
 

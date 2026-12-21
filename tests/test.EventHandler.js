@@ -309,13 +309,24 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		await setup();
 		down(50, 50);
 		move(450, 200);
-		expect(label()).toBe('2 Links');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 
 		tap('x');
-		expect(label()).toBe('2 Links (2/2)');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
 
 		up(450, 200);
 		expect(urls()).toEqual([['http://x.test/u1', 'http://x.test/u2']]);
+	});
+
+	test('the label shows at once, with no key pressed, that the lasso holds more than is selected; the group it picks itself is the first', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 125);
+		expect(label()).toBe('2 Links');
+		move(450, 200);
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+		move(450, 330);
+		expect(label()).toBe('3 Checkboxes (group 1/3)');
 	});
 
 	test('a press after the last group goes back to the first', async () => {
@@ -325,7 +336,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 
 		tap('x');
 		tap('x');
-		expect(label()).toBe('2 Links (1/2)');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 
 		up(450, 200);
 		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
@@ -347,14 +358,14 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		await setup();
 		down(50, 50);
 		move(450, 330);
-		expect(label()).toBe('3 Checkboxes');
+		expect(label()).toBe('3 Checkboxes (group 1/3)');
 
 		tap('x');
-		expect(label()).toBe('2 Links (1/3)');
+		expect(label()).toBe('2 of 4 Links (group 2/3)');
 		tap('x');
-		expect(label()).toBe('2 Links (2/3)');
+		expect(label()).toBe('2 of 4 Links (group 3/3)');
 		tap('x');
-		expect(label()).toBe('3 Checkboxes (3/3)');
+		expect(label()).toBe('3 Checkboxes (group 1/3)');
 	});
 
 	test('a press before the lasso shows does nothing', async () => {
@@ -384,7 +395,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		tap('x');
 
 		document.documentElement.dispatchEvent(new Event('scroll'));
-		expect(label()).toBe('2 Links (2/2)');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
 	});
 
 	test('Shift+Escape, which ends a drag but keeps the lasso shown (for debugging), does not carry the group into the next drag', async () => {
@@ -405,12 +416,12 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		move(450, 330);
 
 		keyEvent('keydown', 'x');
-		expect(label()).toBe('2 Links (1/3)');
+		expect(label()).toBe('2 of 4 Links (group 2/3)');
 		keyEvent('keydown', 'x', { repeat: true });
 		keyEvent('keydown', 'x');
 		jest.advanceTimersByTime(1000);
 		keyEvent('keyup', 'x');
-		expect(label()).toBe('2 Links (1/3)');
+		expect(label()).toBe('2 of 4 Links (group 2/3)');
 	});
 
 	test('an upper case X (Shift, Caps Lock) is the same key, also when Shift changes while it is down', async () => {
@@ -420,9 +431,9 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 
 		keyEvent('keydown', 'X', { shiftKey: true });
 		keyEvent('keyup', 'x');
-		expect(label()).toBe('2 Links (2/2)');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
 		tap('x');
-		expect(label()).toBe('2 Links (1/2)');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 	});
 
 	test('a sign as the key: Shift pressed while it is down changes its character, its auto-repeat and release are still kept from the page', async () => {
@@ -435,7 +446,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		expect(kept.map(e => e.defaultPrevented)).toEqual([true, true]);
 
 		keyEvent('keydown', '1', { code: 'Digit1' });
-		expect(label()).toBe('2 Links (1/2)');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 	});
 
 	test.each([
@@ -448,9 +459,9 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 
 		expect(keyEvent('keydown', x, { code: 'KeyX' }).defaultPrevented).toBe(true);
 		expect(keyEvent('keyup', x, { code: 'KeyX' }).defaultPrevented).toBe(true);
-		expect(label()).toBe('2 Links (2/2)');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
 		keyEvent('keydown', z, { code: 'KeyZ' });
-		expect(label()).toBe('2 Links (2/2, 1 added)');
+		expect(label()).toBe('2 of 4 Links (group 2/2, 1 added)');
 	});
 
 	test('a Latin layout goes by the letter, not the place: on a German keyboard z types y at KeyZ', async () => {
@@ -460,7 +471,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 
 		expect(keyEvent('keydown', 'y', { code: 'KeyZ' }).defaultPrevented).toBe(false);
 		keyEvent('keydown', 'z', { code: 'KeyY' });
-		expect(label()).toBe('2 Links (1/2, 1 added)');
+		expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
 	});
 
 	test('the auto-repeat of x held since before the drag switches nothing', async () => {
@@ -469,7 +480,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		move(450, 200);
 		keyEvent('keydown', 'x', { repeat: true });
 
-		expect(label()).toBe('2 Links');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 	});
 
 	test('Alt held selects every size at once and x then switches between the kinds', async () => {
@@ -478,12 +489,12 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		move(450, 330);
 		keyEvent('keydown', 'Alt', { altKey: true });
 		move(460, 330, { altKey: true });
-		expect(label()).toBe('4 Links');
+		expect(label()).toBe('4 Links (group 1/2)');
 
 		tap('x');
-		expect(label()).toBe('3 Checkboxes (2/2)');
+		expect(label()).toBe('3 Checkboxes (group 2/2)');
 		tap('x');
-		expect(label()).toBe('4 Links (1/2)');
+		expect(label()).toBe('4 Links (group 1/2)');
 
 		up(460, 330, { altKey: true });
 		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b', 'http://x.test/u1', 'http://x.test/u2']]);
@@ -496,7 +507,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		move(450, 200);
 
 		expect(tap('Alt').map(e => e.defaultPrevented)).toEqual([true, true]);
-		expect(label()).toBe('2 Links');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 
 		up(450, 200);
 		expect(tap('Alt').map(e => e.defaultPrevented)).toEqual([false, false]);
@@ -508,9 +519,9 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		move(450, 200);
 
 		expect(tap('x')[0].defaultPrevented).toBe(false);
-		expect(label()).toBe('2 Links');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 		tap('q');
-		expect(label()).toBe('2 Links (2/2)');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
 	});
 
 	test('an empty SwitchGroupKey turns switching off and leaves x to the page', async () => {
@@ -519,7 +530,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 		move(450, 200);
 
 		expect(tap('x').map(e => e.defaultPrevented)).toEqual([false, false]);
-		expect(label()).toBe('2 Links');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
 	});
 
 	describe('a second key adds the group of links or buttons (AddGroupKey)', () => {
@@ -531,9 +542,9 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			move(450, 200);
 
 			tap('z');
-			expect(label()).toBe('2 Links (1/2, 1 added)');
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
 			tap('x');
-			expect(label()).toBe('4 Links (2/2, 1 added)');
+			expect(label()).toBe('4 Links (group 2/2, 1 added)');
 
 			up(450, 200);
 			expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b', 'http://x.test/u1', 'http://x.test/u2']]);
@@ -543,11 +554,11 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			await setup();
 			down(50, 50);
 			move(450, 330);
-			expect(label()).toBe('3 Checkboxes');
+			expect(label()).toBe('3 Checkboxes (group 1/3)');
 
 			expect(tap('z')[0].defaultPrevented).toBe(true);
 			tap('x');
-			expect(label()).toBe('2 Links (1/3)');
+			expect(label()).toBe('2 of 4 Links (group 2/3)');
 
 			up(450, 330);
 			expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
@@ -561,11 +572,11 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			tap('x');
 			tap('z');
 			tap('x');
-			expect(label()).toBe('4 Links (2/3, 1 added)');
+			expect(label()).toBe('4 Links (group 3/3, 1 added)');
 			tap('x');
-			expect(label()).toBe('3 Checkboxes (3/3)');
+			expect(label()).toBe('3 Checkboxes (group 1/3)');
 			tap('x');
-			expect(label()).toBe('2 Links (1/3, 1 added)');
+			expect(label()).toBe('2 of 4 Links (group 2/3, 1 added)');
 			tap('x');
 			tap('x');
 
@@ -580,7 +591,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			move(450, 200);
 			tap('z');
 			move(450, 330);
-			expect(label()).toBe('2 Links (1/3, 1 added)');
+			expect(label()).toBe('2 of 4 Links (group 2/3, 1 added)');
 
 			up(450, 330);
 			expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
@@ -598,7 +609,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			jest.advanceTimersByTime(1000);
 			keyEvent('keyup', 'z');
 
-			expect(label()).toBe('2 Links (1/2, 1 added)');
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
 		});
 
 		test('x and z both held at the release: each is kept from the page until it is released', async () => {
@@ -623,7 +634,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			window.dispatchEvent(new Event('blur'));
 			tap('x');
 
-			expect(label()).toBe('2 Links (1/2)');
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
 		});
 
 		test('a second tap takes the group out again', async () => {
@@ -633,9 +644,9 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 
 			tap('z');
 			tap('z');
-			expect(label()).toBe('2 Links (1/2)');
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
 			tap('x');
-			expect(label()).toBe('2 Links (2/2)');
+			expect(label()).toBe('2 of 4 Links (group 2/2)');
 
 			up(450, 200);
 			expect(urls()).toEqual([['http://x.test/u1', 'http://x.test/u2']]);
@@ -739,9 +750,9 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			down(50, 50);
 			move(450, 200);
 			keyEvent('keyup', 'z');
-			expect(label()).toBe('2 Links');
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
 			tap('z');
-			expect(label()).toBe('2 Links (1/2, 1 added)');
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
 		});
 
 		test('Escape after the drag, while z is still held, is left to the page', async () => {
@@ -761,9 +772,9 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			move(450, 200);
 
 			expect(tap('z')[0].defaultPrevented).toBe(false);
-			expect(label()).toBe('2 Links');
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
 			tap('q');
-			expect(label()).toBe('2 Links (1/2, 1 added)');
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
 		});
 
 		test('an empty AddGroupKey turns adding off and leaves z to the page', async () => {
@@ -772,7 +783,7 @@ describe('a key switches to the next group: smaller links, then other kinds (Swi
 			move(450, 200);
 
 			expect(tap('z')[0].defaultPrevented).toBe(false);
-			expect(label()).toBe('2 Links');
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
 		});
 	});
 });

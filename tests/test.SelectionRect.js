@@ -127,12 +127,12 @@ describe('link counter', () => {
 	test.each([
 		['only checkboxes', '<input id="c1" type="checkbox"><input id="c2" type="checkbox"><input id="c3" type="checkbox">', '3 Checkboxes'],
 		['only radio buttons', '<input id="r1" type="radio"><input id="r2" type="radio">', '2 Radio Buttons'],
-		['more checkboxes than links', '<a id="a" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '2 Checkboxes'],
-		['more links than checkboxes', '<a id="a" href="/a"></a><a id="b" href="/b"></a><input id="c1" type="checkbox">', '2 Links'],
+		['more checkboxes than links', '<a id="a" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '2 Checkboxes (group 1/2)'],
+		['more links than checkboxes', '<a id="a" href="/a"></a><a id="b" href="/b"></a><input id="c1" type="checkbox">', '2 Links (group 1/2)'],
 		['only buttons', '<button id="b1">Save</button><button id="b2">Share</button>', '2 Clickable'],
-		['more buttons than checkboxes (#282)', '<button id="b1">Save</button><button id="b2">Share</button><input id="c1" type="checkbox">', '1 Checkboxes'],
-		['more buttons than links (#282)', '<button id="b1">Save</button><button id="b2">Share</button><a id="a" href="/a"></a>', '1 Links'],
-		['links to one page outnumbering checkboxes', '<a id="a" href="/a"></a><a id="b" href="/a"></a><a id="c" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '1 Links'],
+		['more buttons than checkboxes (#282)', '<button id="b1">Save</button><button id="b2">Share</button><input id="c1" type="checkbox">', '1 Checkboxes (group 1/2)'],
+		['more buttons than links (#282)', '<button id="b1">Save</button><button id="b2">Share</button><a id="a" href="/a"></a>', '1 Links (group 1/2)'],
+		['links to one page outnumbering checkboxes', '<a id="a" href="/a"></a><a id="b" href="/a"></a><a id="c" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '1 Links (group 1/2)'],
 	])('counts the greatest category, which the action acts upon (#416): %s', (_label, html, expected) => {
 		selectMarkup(html);
 
@@ -170,10 +170,15 @@ describe('link counter', () => {
 
 	test('lists each kind acted upon and how many groups were added (AddGroupKey)', () => {
 		run('(c) => pub(ElementsSelected, c)')({
-			ActTypes:   ['Links', 'Clickable'], Links:      [{ href: 'http://a/' }], Counts:     new Map([['Clickable', 3]]), AddedCount: 1,
-			Groups:     [{ Key: 'Links 1650' }, { Key: 'Links 1240' }, { Key: 'Clickable 1440' }], GroupKey:   'Clickable 1440',
+			ActTypes:      ['Links', 'Clickable'],
+			Links:         [{ href: 'http://a/' }],
+			FilteredLinks: [{ href: 'http://a/' }, { href: 'http://b/' }],
+			Counts:        new Map([['Clickable', 3]]),
+			AddedCount:    1,
+			Groups:        [{ Key: 'Links 1650' }, { Key: 'Links 1240' }, { Key: 'Clickable 1440' }],
+			GroupKey:      'Clickable 1440',
 		});
-		expect(label().textContent).toBe('1 Links + 3 Clickable (3/3, 1 added)');
+		expect(label().textContent).toBe('1 of 2 Links + 3 Clickable (group 3/3, 1 added)');
 	});
 
 	test.each([

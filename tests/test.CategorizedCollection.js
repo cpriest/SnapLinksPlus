@@ -295,6 +295,13 @@ describe('groups to switch between during a drag (SwitchGroupKey)', () => {
 		expect(c.Counts.get(run(type))).toBe(ids.length);
 	});
 
+	test('the group acted upon by default is the first, the others follow in order', () => {
+		let c = new(run('CategorizedCollection'))(build(Markup + '<input type="checkbox" id="c2"><input type="checkbox" id="c3">'));
+
+		expect(keys(c)).toEqual(['Checkboxes', 'Radio Buttons', 'Links 1650', 'Links 1240', 'Clickable 1440']);
+		expect(c.GroupKey).toBe('Checkboxes');
+	});
+
 	test('after the last group comes the first', () => {
 		expect(choose('Radio Buttons').NextGroup).toEqual(group('Links 1650'));
 	});

@@ -23,18 +23,18 @@
 </head>
 <body>
 <p>Select with the mouse as usual. While the selection is shown, press X: the selection switches to the
-	next group. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. After a switch the counter
-	shows which group of how many, eg: <b>3 Links (2/3)</b>. Holding Alt selects links of every size.
+	next group. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. When the selection
+	holds more than one group, the counter shows it, eg: <b>6 of 13 Links (group 1/2)</b>. Holding Alt selects links of every size.
 	The key is set in Options (Advanced): click it, then press the new one, or Backspace for none.</p>
 
 <h2 class="section">1. An issue list: titles and their authors</h2>
-<p class="how">Lasso over all rows. Expected: 6 Links (the titles). Press X: the authors and the comment counts (both 12px, so one group).
-	Lasso the left half only (titles and authors, not the counts), press X: 3 Links (2/2), the authors: each one has a box in every row, and opens once.
-	Press again: back to the titles (1/2).</p>
+<p class="how">Lasso over all rows. Expected: 6 of 13 Links (group 1/2), the titles. Press X: the authors and the comment counts (both 12px, so one group).
+	Lasso the left half only (titles and authors, not the counts), press X: 3 of 9 Links (group 2/2), the authors: each one has a box in every row, and opens once.
+	Press again: back to the titles (group 1/2).</p>
 <div id="issues"></div>
 
 <h2 class="section">2. Headings of two sizes</h2>
-<p class="how">Lasso over the whole list. Expected: 3 Links (the H2 links). Press X: 4 Links (2/2), the H3 links.</p>
+<p class="how">Lasso over the whole list. Expected: 3 of 7 Links (group 1/2), the H2 links. Press X: 4 of 7 Links (group 2/2), the H3 links.</p>
 <div class="mixed">
 	<h2><a href="https://example.com/chapter/1">Chapter one</a></h2>
 	<h3><a href="https://example.com/chapter/1/a">Section 1.a</a></h3>
@@ -46,7 +46,7 @@
 </div>
 
 <h2 class="section">3. Links, buttons, checkboxes and radio buttons</h2>
-<p class="how">Lasso over the whole grid. Expected: 4 Checkboxes (the most). Press X through: radio buttons, the links, the buttons, back to the checkboxes.
+<p class="how">Lasso over the whole grid. Expected: 4 Checkboxes (group 1/4), the most. Press X through: radio buttons, the links, the buttons, back to the checkboxes.
 	Release on the buttons: each is clicked once (the line under the grid counts them). Release on the radio buttons: the first of each question is chosen.</p>
 <div class="form">
 	<label><input type="checkbox"> Apples</label>
@@ -72,8 +72,8 @@
 <div id="clicked">Buttons clicked: 0</div>
 
 <h2 class="section">4. Several groups of links and buttons at once: press Z</h2>
-<p class="how">Lasso over the issue rows (1.), press Z, press X: the titles stay highlighted with the authors and counts, 13 Links (2/2, 1 added); release:
-	all of them open, in page order. Lasso over the grid (3.), press X twice (the links), Z, X (the buttons): 3 Links + 3 Clickable (2/4, 1 added);
+<p class="how">Lasso over the issue rows (1.), press Z, press X: the titles stay highlighted with the authors and counts, 13 Links (group 2/2, 1 added); release:
+	all of them open, in page order. Lasso over the grid (3.), press X twice (the links), Z, X (the buttons): 3 Links + 3 Clickable (group 4/4, 1 added);
 	release: the links open and each button is clicked once. On the checkboxes or radio buttons Z does nothing, and links added before are left out.
 	Press Z on an added group to take it out. Click into the box, then select from it: X and Z are not typed, and the page does not get them either.</p>
 <input id="typing" type="text" size="40" placeholder="Click here, then select from here and press X and Z">
