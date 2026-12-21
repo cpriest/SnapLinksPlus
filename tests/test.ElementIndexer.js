@@ -182,7 +182,7 @@ describe('ElementIndexer', () => {
 	 * Elements are placed 100px apart vertically so each lands in its own bucket (IndexBuckets = 10).
 	 */
 	const setup = (html, positions, { obscuredBy = {} } = {}) => {
-		let els = build(`${html}<div class="SnapLinksContainer"></div>`);
+		let els = build(`${html}<div class="SnapLinksContainer"><svg id="overlay" class="SnapLinksHighlighter"></svg></div>`);
 
 		for(let [id, rect] of Object.entries(positions))
 			place(els[id], rect);
@@ -191,7 +191,7 @@ describe('ElementIndexer', () => {
 		stubHitTesting(positions, els, obscuredBy);
 
 		run('ElemDocRects = new RectMapper()');
-		run('SvgOverlay = { AddRect() {}, AddPoint() {}, AddIndexBoundaryMark() {}, Release() {} }');
+		run('SvgOverlay = { AddRect() {}, AddPoint() {}, AddIndexBoundaryMark() {}, Release() {} }').Overlay = els.overlay;
 		indexer = new(run('ElementIndexer'))();
 
 		return els;
@@ -320,18 +320,18 @@ describe('ElementIndexer', () => {
 			expect(indexer.Search(undefined).All).toEqual([]);
 		});
 
-		test('the container is sent behind the page while searching and gets its own z-index back after (#527)', () => {
-			let els = setup(html, rects);
+		test('the highlights let document.elementFromPoint through while searching and get their own pointer-events back after (#527)', () => {
+			let els = setup(`<svg id="page" class="SnapLinksHighlighter"></svg>${html}`, rects);
 			indexer.UpdateIndex();
-			let container = document.querySelector('DIV.SnapLinksContainer');
-			container.style.zIndex = '999999';
+			let { style } = els.overlay;
+			style.pointerEvents = 'auto';
 			let seen;
-			document.elementFromPoint.mockImplementation(() => { seen = container.style.zIndex; return els.mid; });
+			document.elementFromPoint.mockImplementation(() => { seen = [style.pointerEvents, els.page.style.pointerEvents]; return els.mid; });
 
 			search(400, 0, 500, 200);
 
-			expect(seen).toBe('-999999');
-			expect(container.style.zIndex).toBe('999999');
+			expect(seen).toEqual(['none', '']);	// Our highlights, not a page element with the same class
+			expect(style.pointerEvents).toBe('auto');
 		});
 	});
 

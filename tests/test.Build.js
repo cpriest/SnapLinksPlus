@@ -170,13 +170,13 @@ describe('Chrome Manifest V3', () => {
 		expect(m.content_scripts.map(cs => cs.matches)).toEqual([['<all_urls>']]);
 	});
 
-	test('has no Manifest V2 keys, and needs Chrome 116 (runtime.getContexts)', () => {
+	test('has no Manifest V2 keys, and needs Chrome 122 (::backdrop inherits from its popover, #638)', () => {
 		let m = chrome();
 
 		for(let key of ['browser_action', 'page_action'])
 			expect(m).not.toHaveProperty(key);
 		expect(m.options_ui).toEqual({ page: 'src/html/options.html' });	// chrome_style is Manifest V2 only
-		expect(m.minimum_chrome_version).toBe('116');
+		expect(m.minimum_chrome_version).toBe('122');
 	});
 
 	test('the offscreen document that copies, and its script, are in the build', () => {

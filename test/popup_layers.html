@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>The selection rectangle is hidden behind a pop-up</title>
+	<style>
+		body { font: 14px sans-serif; margin: 20px; background: #fafafa; }
+		a { display: block; padding: 6px 0; }
+		#above { display: none; position: fixed; z-index: 2147483647; }
+		.box { box-sizing: border-box; inset: 140px 0 auto; width: 600px; margin: 0 auto; padding: 20px; background: #fff; border: 1px solid #888; }
+		#full:fullscreen { padding: 20px; background: #fff; }
+		/* A page can style every popover and backdrop: that must not change the selection rectangle, nor dim the page during a selection */
+		.styled [popover]:not(.box) { opacity: .1; transform: translate(300px, 300px); background: #f0f; border: 20px solid #00f; }
+		.styled ::backdrop { background: rgba(0, 0, 0, .6); }
+	</style>
+</head>
+<body>
+<p>Open a pop-up, then select the links in it. Expected: the selection rectangle and the highlights show. Before the fix: the links
+	opened, but neither showed, they were behind the pop-up.</p>
+<button data-open="above">z-index: 2147483647</button>
+<button data-open="modal">Modal &lt;dialog></button>
+<button data-open="popover">Popover</button>
+<button data-open="full">Full screen</button>
+<label><input type="checkbox" id="styled"> The page styles popovers and ::backdrop</label>
+<p>Without a pop-up, with and without the checkbox:</p>
+<a href="https://example.com/a">Link A</a>
+<a href="https://example.com/b">Link B</a>
+
+<div class="box" id="above"></div>
+<dialog class="box" id="modal"></dialog>
+<div class="box" id="popover" popover="auto"></div>
+<div id="full"></div>
+
+<template><button>Close</button><a href="https://example.com/1">Link 1</a><a href="https://example.com/2">Link 2</a><a href="https://example.com/3">Link 3</a></template>
+<script>
+	let show = {
+			above:   el => el.style.display = 'block',
+			modal:   el => el.showModal(),
+			popover: el => el.showPopover(),
+			full:    el => el.requestFullscreen(),
+		},
+		close = {
+			above:   el => el.style.display = '',
+			modal:   el => el.close(),
+			popover: el => el.hidePopover(),
+			full:    () => document.exitFullscreen(),
+		};
+
+	for(let button of document.querySelectorAll('[data-open]')) {
+		let name = button.dataset.open, el = document.getElementById(name);
+
+		button.addEventListener('click', () => {
+			el.replaceChildren(document.querySelector('template').content.cloneNode(true));
+			el.firstElementChild.addEventListener('click', () => {
+				close[name](el);
+				el.replaceChildren();
+			});
+			show[name](el);
+		});
+	}
+	document.getElementById('styled').addEventListener('change', e => document.documentElement.classList.toggle('styled', e.target.checked));
+</script>
+</body>
+</html>

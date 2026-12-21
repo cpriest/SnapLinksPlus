@@ -141,7 +141,7 @@ class SelectionRect {
 		this.dims = new Rect();
 
 		this.elContainer = CreateElement(
-			'<div class="SnapLinksContainer">' +
+			'<div class="SnapLinksContainer" popover="manual">' +
 			'	<div class="SL_SelectionRect">' +
 			'		<div class="SL_SelectionLabel"></div>' +
 			'	</div>' +
@@ -151,12 +151,14 @@ class SelectionRect {
 		this.elRect = this.elContainer.firstElementChild;
 
 		/* Styled through element.style, not a <style> element or style attributes: a page's CSP (style-src without
-		 'unsafe-inline') blocks those in Firefox, but never the CSSOM (#527).  Inline styles also win over the page's rules, except !important ones. */
+		 'unsafe-inline') blocks those in Firefox, but never the CSSOM (#527).  Inline styles also win over the page's rules, except !important ones.
+		 The container is a popover: `all` undoes the rules the browser and the page have for those, and only the rect is visible, as the
+		 container's ::backdrop inherits its visibility (Chrome 122+, hence minimum_chrome_version) and a page's ::backdrop rule would dim the page. */
 		this.elContainer.style.cssText =
-			'pointer-events: none; z-index: 999999; position: absolute; top: 0px; left: 0px; margin: 0px; padding: 0px; height: 0px; width: 0px; ' +
+			'all: initial; visibility: hidden; pointer-events: none; position: absolute; top: 0px; left: 0px; margin: 0px; padding: 0px; height: 0px; width: 0px; ' +
 			'background-color: transparent;';
 		this.elRect.style.cssText =
-			'outline: 3px dashed #009900; position: absolute; overflow: visible; z-index: 1; background-color: transparent;';
+			'visibility: visible; outline: 3px dashed #009900; position: absolute; overflow: visible; z-index: 1; background-color: transparent;';
 		this.elRect.firstElementChild.style.cssText =
 			'position: absolute; background: rgba(32,33,36,.92); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 2px 9px; ' +
 			'font: 600 12px/16px system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .2px; white-space: nowrap; color: #ffffff; ' +
@@ -290,6 +292,7 @@ class SelectionRect {
 		this.elRect.style.outlineColor = Prefs.SelectionRectColor;
 
 		document.body.appendChild(this.elContainer);
+		this.elContainer.showPopover();	// In the browser's top layer, above any z-index of the page and its open <dialog>
 
 		/* This adjusts the main containing element to position it at 0,0 no matter how it may be
 		 offset by parent CSS.  This works better than body.marginLeft because that only

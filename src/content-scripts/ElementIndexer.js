@@ -347,11 +347,11 @@ class ElementIndexer {
 			NonMatches    = new Set();
 
 		let [clientWidth, clientHeight] = GetClientDims();
-		let elContainer                 = document.querySelector('DIV.SnapLinksContainer');
+		let elOverlay                   = SvgOverlay.Overlay;
 
-		// We move our container down the zIndex for document.elementFromPoint purposes, seems to have little impact on performance
-		let zIndex               = elContainer.style.zIndex;
-		elContainer.style.zIndex = '-999999';
+		// Our highlights cover the page, document.elementFromPoint has to look through them
+		let pointerEvents             = elOverlay.style.pointerEvents;
+		elOverlay.style.pointerEvents = 'none';
 
 		for(let j = FirstBucket; j <= LastBucket; j++) {
 			for(let elem of this.BoundaryIndex[j]) {
@@ -408,7 +408,7 @@ class ElementIndexer {
 				NonMatches.add(elem);
 			}
 		}
-		elContainer.style.zIndex = zIndex;
+		elOverlay.style.pointerEvents = pointerEvents;
 
 		if(rr)
 			rr.report(Matches.size);
