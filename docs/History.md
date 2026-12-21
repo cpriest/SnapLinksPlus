@@ -8,6 +8,7 @@ Unreleased
 * Fixed: with the middle mouse button selecting and middle-click paste on (Linux, or middlemouse.paste in Firefox), a selection also pasted into the focused text box, eg: a chat. A middle-button selection now opens the links only (#421)
 * Fixed: after a selection with the left or middle mouse button, the next right-click showed no context menu
 * Fixed: in a pop-up that locks the scrolled page behind it, eg: "All Albums" on genius.com, links were selected but the selection rectangle and the highlights did not show
+* Options (Firefox): "Closing a new tab selects the tab next to it" (Advanced). With "Set opening tab property for new tabs" on, closing a new tab went back to the tab the links came from. With both on, it selects the tab next to it, as after a middle-click, and the tab of a download link still closes once the download starts (#484)
 
 v3.3.0 / 2026-12-01
 ===================

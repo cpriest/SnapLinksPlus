@@ -257,6 +257,13 @@
 		<img class="Info" alt="Firefox Only" src="../../res/FireFox16.png" title="This only works in FireFox."/>
 	</label>
 
+	<label browsers="FireFox" title="With &quot;Set opening tab property for new tabs&quot; on, closing a new tab selects the tab next to it, as after a middle-click, instead of the tab the links came from.
+&bull;  The new tabs keep the opening tab property, so the tab of a download link still closes once the download starts.">
+		<input id="SelectNeighborOnClose_FF" type="checkbox"> Closing a new tab selects the tab next to it
+		<img class="Info" alt="Additional Info" src="../../res/Info16.png" title="Works with &quot;Set opening tab property for new tabs&quot; on.  The tab next to it is picked when the tab opens: tabs moved or opened next to it later are not taken into account."/>
+		<img class="Info" alt="Firefox Only" src="../../res/FireFox16.png" title="This only works in FireFox."/>
+	</label>
+
 	<label title="Open each selection after the selections before it have finished opening, in the order they were made.
 &bull;  When off, each selection starts to open at once, so a slow selection does not hold up the next one.">
 		<input id="SingleOpenQueue" type="checkbox"> Use a single queue for opening links
