@@ -270,7 +270,7 @@ class EventHandler {
 	}
 
 	/**
-	 * Whether the event is of the key that types the character, in either case (Shift, Caps Lock).  A key that types no Latin
+	 * Whether the event is of the key that types the character, in either case (Shift, Caps Lock).  A key that types no ASCII
 	 *	character, eg: on a Russian layout or with Option on a Mac, is known by its place on the keyboard instead.
 	 *
 	 * @param {KeyboardEvent} e
