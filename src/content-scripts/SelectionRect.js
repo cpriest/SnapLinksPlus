@@ -202,6 +202,10 @@ class SelectionRect {
 
 		let { width, height } = this.dims;
 
+		// Not by the clipped rect: in a drag that starts at the edge of the page it does not begin at the origin
+		this.InvertedHorizontally = right < this.dims.originLeft;
+		this.InvertedVertically   = bottom < this.dims.originTop;
+
 		/* Based on current fixed style */
 		this.dims
 			.SetBottomRight(bottom, right)
@@ -265,35 +269,33 @@ class SelectionRect {
 		let style = this.elRect.firstElementChild.style,
 			inset = Prefs.SelectionLabel_CursorMargin + 'px';
 
-		let InvertedHorizontally = this.dims.originLeft != this.dims.left,
-			InvertedVertically   = this.dims.originTop != this.dims.top;
-
 		[style.right, style.left] =
-			!InvertedHorizontally
+			!this.InvertedHorizontally
 			? [inset, '']
 			: ['', inset];
 		[style.bottom, style.top] =
-			!InvertedVertically
+			!this.InvertedVertically
 			? [inset, '']
 			: ['', inset];
 
 		// move slightly to the right for not to be blocked by mouse pointer
-		if(InvertedHorizontally && InvertedVertically)
+		if(this.InvertedHorizontally && this.InvertedVertically)
 			style.left = (Prefs.SelectionLabel_CursorMargin + 16) + 'px';
 
 		style.display = Prefs.ShowNumberOfLinks
 						? ''
 						: 'none';
 
-		// A label longer than the room beside the cursor, eg: of several kinds, starts at the other side of the rect so it shows in full
+		// Near the edge of the window the label moves in as far as it needs to, so it shows in full and stays at the cursor
+		style.transform = '';
 		if(Prefs.ShowNumberOfLinks) {
-			let { left, right } = this.elRect.firstElementChild.getBoundingClientRect(),
-				[clientWidth]   = GetClientDims();
+			let { left, right, top, bottom } = this.elRect.firstElementChild.getBoundingClientRect(),
+				[clientWidth, clientHeight]  = GetClientDims(),
+				shift                        = (start, end, size) => Math.ceil(Math.max(-start, 0)) || Math.floor(Math.min(size - end, 0)),
+				[x, y]                       = [shift(left, right, clientWidth), shift(top, bottom, clientHeight)];
 
-			if(left < 0 && style.right)
-				[style.right, style.left] = ['', inset];
-			else if(right > clientWidth && style.left)
-				[style.left, style.right] = ['', inset];
+			if(x || y)
+				style.transform = `translate(${x}px, ${y}px)`;
 		}
 
 		return this;

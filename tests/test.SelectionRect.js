@@ -182,15 +182,32 @@ describe('link counter', () => {
 	});
 
 	test.each([
-		['past the left edge of the window: it starts at the left of the rect', 100, 200, { left: -40, right: 200 }, { right: '', left: '2px' }],
-		['dragging left, past the right edge: it ends at the right of the rect', 200, 50, { left: 900, right: 1100 }, { right: '2px', left: '' }],
-	])('a label longer than the room beside the cursor stays in the window, %s', (_case, bottom, right, box, expected) => {
+		['the left edge', 100, 0, 200, 300, { right: '2px', left: '', bottom: '2px', top: '' }],
+		['the top edge', 0, 100, 200, 300, { right: '2px', left: '', bottom: '2px', top: '' }],
+		['the left edge, dragging up', 200, 1, 100, 300, { right: '2px', left: '', bottom: '', top: '2px' }],
+	])('stays at the cursor in a drag that starts at %s, where the rect is clipped a little', (_edge, top, left, bottom, right, expected) => {
 		run('Prefs = { ...Prefs, SelectionLabel_CursorMargin: 2, ShowNumberOfLinks: true }');
-		label().getBoundingClientRect = () => box;
-		selection.SetOrigin(100, 100).SetBottomRight(bottom, right);
+		selection.SetOrigin(top, left).SetBottomRight(bottom, right);
 		select('http://a/');
 
 		expect(label().style).toMatchObject(expected);
+	});
+
+	test.each([
+		['left', { left: -40.5, right: 200, top: 50, bottom: 70 }, 'translate(41px, 0px)'],
+		['right', { left: 900, right: 1100, top: 50, bottom: 70 }, 'translate(-76px, 0px)'],
+		['top', { left: 50, right: 200, top: -12, bottom: 10 }, 'translate(0px, 12px)'],
+		['bottom', { left: 50, right: 200, top: 760, bottom: 782 }, 'translate(0px, -14px)'],
+	])('a label that runs out of the window at the %s stays at the cursor, moved in only as far as it needs to', (_edge, box, expected) => {
+		run('Prefs = { ...Prefs, SelectionLabel_CursorMargin: 2, ShowNumberOfLinks: true }');
+		selection.SetOrigin(100, 100).SetBottomRight(200, 200);
+		label().getBoundingClientRect = () => box;
+		select('http://a/');
+		expect(label().style).toMatchObject({ right: '2px', left: '', bottom: '2px', top: '', transform: expected });
+
+		label().getBoundingClientRect = () => ({ left: 50, right: 200, top: 50, bottom: 70 });
+		select('http://a/');
+		expect(label().style.transform).toBe('');
 	});
 
 	test('is hidden when ShowNumberOfLinks is off', () => {
