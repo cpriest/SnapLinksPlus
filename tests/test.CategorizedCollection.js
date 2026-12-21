@@ -314,10 +314,16 @@ describe('groups to switch between during a drag (SwitchGroupKey)', () => {
 		expect(choose().NextOn).toEqual([]);
 	});
 
-	test('a next group that was added is acted upon already, so it is not marked as the next', () => {
-		let c = new(run('CategorizedCollection'))(build(Markup), group('Links 1650'), [group('Links 1240')]);
+	test.each([
+		['no group added', []],
+		['the titles added', ['Links 1650']],
+		['links and buttons added, which are back when the next group is one of them', ['Links 1240', 'Clickable 1440']],
+	])('they are exactly what a press of the key acts upon, from every group: %s', (_case, added) => {
+		let elems = build(Markup),
+			at    = (chosen) => new(run('CategorizedCollection'))(elems, chosen, added.map(group));
 
-		expect(c.NextOn).toEqual([]);
+		for(let { Key } of at().Groups)
+			expect([Key, ElementsOf(at(group(Key)).NextOn).sort()]).toEqual([Key, ElementsOf(at(at(group(Key)).NextGroup).ActOn).sort()]);
 	});
 
 	test('after the last group comes the first', () => {

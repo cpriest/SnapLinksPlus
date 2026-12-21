@@ -106,17 +106,20 @@ class CategorizedCollection {
 	}
 
 	/**
-	 * The elements Prefs.SwitchGroupKey selects next, which are marked: those of NextGroup, unless they are acted upon already
+	 * The elements a press of Prefs.SwitchGroupKey acts upon, which are marked: those of NextGroup and of the added groups it combines with
 	 *
 	 * @returns {Element[]}
 	 */
 	get NextOn() {
-		let key  = this.NextGroup?.Key,
-			next = this.Groups.find(group => group.Key === key);
+		let next = this.NextGroup;
 
-		if(!Prefs.SwitchGroupKey || !next || key === this.GroupKey || this.IsAdded(next))
+		if(!Prefs.SwitchGroupKey || this.Groups.length < 2)
 			return [];
-		return next.Type == CT_LINKS ? this.ShownLinks(next.Elements) : next.Elements;
+
+		let groups     = this.Groups.filter(group => group.Key === next.Key || this.IsAdded(group, next.Type)),
+			ElementsOf = (links) => groups.filter(group => (group.Type == CT_LINKS) === links).flatMap(group => group.Elements);
+
+		return this.ShownLinks(ElementsOf(true)).concat(ElementsOf(false));
 	}
 
 	/**
@@ -479,11 +482,12 @@ class CategorizedCollection {
 	 * Whether the user added the group and it is acted upon: not while the group acted upon is one of checkboxes or radio buttons
 	 *
 	 * @param {GroupId} Group
+	 * @param {string}  [ActedType]    The CT_* constant of the group acted upon
 	 *
 	 * @returns {boolean}
 	 */
-	IsAdded(Group) {
-		return COMBINABLE.includes(this.GreatestType) && this.AddedGroups.some(added => CategorizedCollection.SameGroup(added, Group));
+	IsAdded(Group, ActedType = this.GreatestType) {
+		return COMBINABLE.includes(ActedType) && this.AddedGroups.some(added => CategorizedCollection.SameGroup(added, Group));
 	}
 
 	/**
