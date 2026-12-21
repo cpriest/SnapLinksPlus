@@ -229,7 +229,7 @@ class SelectionRect {
 	/**
 	 * Sets the label for the rect to the number of elements the action will act upon, eg: "3 Links" or "2 Checkboxes".
 	 *	After the user switched groups during the drag (Prefs.SwitchGroupKey), also which group of how many, eg: "3 Links (2/4)";
-	 *	after they added groups (Prefs.AddGroupKey), each kind and how many groups, eg: "5 Links + 2 Checkboxes (3/4, 2 added)" or "(all)"
+	 *	after they added groups (Prefs.AddGroupKey), each kind and how many groups, eg: "5 Links + 2 Clickable (3/4, 2 added)"
 	 *
 	 * @param {CategorizedCollection} Elements    The selected elements, links are counted once per page (see UniqueLinks())
 	 *
@@ -241,9 +241,7 @@ class SelectionRect {
 			groups = Elements.Groups || [],
 			label  = types.map(type => `${type == CT_LINKS ? UniqueLinks(Elements.Links).length : Elements.Counts.get(type)} ${type}`).join(' + ');
 
-		if(Elements.AddAll)
-			label += ' (all)';
-		else if((Elements.ChosenGroup !== undefined || added) && groups.length > 1)
+		if((Elements.ChosenGroup !== undefined || added) && groups.length > 1)
 			label += ` (${groups.findIndex(group => group.Key === Elements.GroupKey) + 1}/${groups.length}${added ? `, ${added} added` : ''})`;
 
 		this.elRect.firstElementChild.textContent = label;

@@ -416,7 +416,7 @@ class ElementIndexer {
 		if(rr)
 			rr.report(Matches.size);
 
-		return new CategorizedCollection(Matches, this.ChosenGroup, this.AddedGroups, this.AddAll);
+		return new CategorizedCollection(Matches, this.ChosenGroup, this.AddedGroups);
 	}
 
 	/**
@@ -433,36 +433,22 @@ class ElementIndexer {
 	}
 
 	/**
-	 * Adds the group acted upon to the groups acted upon for the rest of this drag, or takes it out again, see Prefs.AddGroupKey
+	 * Adds the group of links or clickable elements acted upon to those acted upon for the rest of this drag, or takes it out again,
+	 *	see Prefs.AddGroupKey.  Checkboxes and radio buttons are not combined with anything.
 	 *
 	 * @param {CategorizedCollection} Elements    The elements the lasso holds now
 	 */
 	AddGroup(Elements) {
-		let Current = Elements?.Groups.find(group => group.Key === Elements.GroupKey),
-			IdOf    = ({ Key, Type }) => ({ Key, Type });
+		let Current = Elements?.AddableGroup;
 
 		if(!this.LastDragDims || !Current)
 			return;
 
-		if(this.AddAll)	// Every group was added: now every one but this
-			this.AddedGroups = Elements.Groups.filter(group => group !== Current).map(IdOf);
-		else if(Elements.IsAdded(Current))
+		if(Elements.IsAdded(Current))
 			this.AddedGroups = this.AddedGroups.filter(added => !CategorizedCollection.SameGroup(added, Current));
 		else
-			this.AddedGroups = this.AddedGroups.concat(IdOf(Current));
-		this.AddAll = false;
-		pub(ElementsSelected, this.Search(this.LastDragDims));
-	}
-
-	/**
-	 * Acts upon every group in the lasso, also those it reaches later, for the rest of this drag; called again, upon the current group alone
-	 */
-	AddAllGroups() {
-		if(!this.LastDragDims)
-			return;
-
-		this.AddAll      = !this.AddAll;
-		this.AddedGroups = [];
+			this.AddedGroups = this.AddedGroups.concat(Current);
+		this.ChosenGroup = Current;	// Else a lasso that grows over more checkboxes than links would act upon those alone
 		pub(ElementsSelected, this.Search(this.LastDragDims));
 	}
 
@@ -472,6 +458,5 @@ class ElementIndexer {
 	ResetGroups() {
 		delete this.ChosenGroup;
 		this.AddedGroups = [];
-		this.AddAll      = false;
 	}
 }

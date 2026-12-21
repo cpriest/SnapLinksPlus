@@ -236,22 +236,17 @@
 		<img class="Info" alt="Additional Info" src="../../res/Info16.png" title="Holding alt while selecting disables filtering as well."/>
 	</label>
 
-	<label title="A selection acts on the links with the largest text.  Tap this key while selecting (press and release it within half a second) to switch to the next group: the smaller links, then the buttons, checkboxes or radio buttons.
+	<label title="A selection acts on the links with the largest text.  Press this key while selecting to switch to the next group: the smaller links, then the buttons, checkboxes or radio buttons.
 &bull;  A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons.  After a switch the counter shows which group of how many, eg: 3 Links (2/3).
-&bull;  Holding Alt longer still selects links of every size.  If you hold Alt to start selecting, choose another key here.">
-		<span>Switch to the next group of elements with a tap of</span>
-		<select id="SwitchGroupKey">
-			<option value="Alt">Alt</option>
-			<option value="Shift">Shift</option>
-			<option value="Control">Control</option>
-			<option value="">no key (off)</option>
-		</select>
+&bull;  Any letter, digit or sign; leave it empty to turn this off.">
+		<span>Key to switch to the next group of elements while selecting</span>
+		<input type="text" size="2" maxlength="1" id="SwitchGroupKey">
 	</label>
 
-	<label title="Tap this key while selecting to add the group the selection acts on, then switch to another group: the selection acts on both, eg: the titles and their authors, or the links and the checkboxes.  Tap it again to take the group out.
-&bull;  Hold it for half a second to add every group in the selection: links of every size, buttons, checkboxes and radio buttons.  Hold it again to go back to one group.
-&bull;  The counter shows each kind and how many groups are added, eg: 4 Links + 3 Checkboxes (1/3, 1 added).  Any letter, digit or sign; leave it empty to turn this off.">
-		<span>Add a group to the selection with a tap of</span>
+	<label title="Press this key while selecting to add the group of links or buttons the selection acts on, then switch to another one: the selection acts on both, eg: the titles and their authors.  Press it again to take the group out.
+&bull;  Checkboxes and radio buttons are not combined with other groups.  The counter shows how many groups are added, eg: 7 Links (2/3, 1 added).
+&bull;  Any letter, digit or sign; leave it empty to turn this off.">
+		<span>Key to add a group of links or buttons to the selection</span>
 		<input type="text" size="2" maxlength="1" id="AddGroupKey">
 	</label>
 

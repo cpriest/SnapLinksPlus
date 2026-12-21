@@ -349,7 +349,7 @@ describe('groups added to the one acted upon during a drag (AddGroupKey)', () =>
 		'<button id="b1" data-score="1440">enhancement</button><input type="checkbox" id="c1"><input type="radio" id="r1">';
 
 	const group = (key) => ({ Key: key, Type: ['Links', 'Clickable', 'Checkboxes', 'Radio Buttons'].find(type => key.startsWith(type)) });
-	const make  = (chosen, added = [], all = false) => new(run('CategorizedCollection'))(build(Markup), chosen && group(chosen), added.map(group), all);
+	const make  = (chosen, added = []) => new(run('CategorizedCollection'))(build(Markup), chosen && group(chosen), added.map(group));
 	const types = (c) => c.ActTypes.map(type => run(`[CT_LINKS, CT_CLICKABLE, CT_CHECKBOXES, CT_RADIOBUTTONS]`).indexOf(type));
 
 	beforeEach(() => {
@@ -374,13 +374,26 @@ describe('groups added to the one acted upon during a drag (AddGroupKey)', () =>
 		expect(c.AddedCount).toBe(1);
 	});
 
-	test('added groups of other kinds are acted upon too, each kind in category order', () => {
-		let c = make('Radio Buttons', ['Checkboxes', 'Links 1650']);
+	test('links and clickable elements are acted upon together, each kind in category order', () => {
+		let c = make('Clickable 1440', ['Links 1650']);
 
-		expect(types(c)).toEqual([0, 2, 3]);
-		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2', 'c1', 'r1']);
+		expect(types(c)).toEqual([0, 1]);
+		expect(ElementsOf(c.ActOn)).toEqual(['t1', 't2', 'b1']);
 		expect(ElementsOf(c.Links)).toEqual(['t1', 't2']);
-		expect(c.GreatestType).toBe(run('CT_RADIOBUTTONS'));
+		expect(c.GreatestType).toBe(run('CT_CLICKABLE'));
+	});
+
+	test.each([['Checkboxes', 2, 'c1'], ['Radio Buttons', 3, 'r1']])('%s are not combined with added links or clickable elements', (key, type, id) => {
+		let c = make(key, ['Links 1650', 'Clickable 1440']);
+
+		expect(types(c)).toEqual([type]);
+		expect(ElementsOf(c.ActOn)).toEqual([id]);
+		expect(c.AddedCount).toBe(0);
+	});
+
+	test('only a group of links or clickable elements can be added', () => {
+		expect(['Links 1240', 'Clickable 1440', 'Checkboxes', 'Radio Buttons'].map(key => make(key).AddableGroup))
+			.toEqual([group('Links 1240'), group('Clickable 1440'), undefined, undefined]);
 	});
 
 	test('the current group counts as added when it is', () => {
@@ -392,14 +405,6 @@ describe('groups added to the one acted upon during a drag (AddGroupKey)', () =>
 		expect(c.IsAdded(c.Groups[1])).toBe(false);
 	});
 
-	test('all groups (AddAll): every element of every kind in the lasso', () => {
-		let c = make(undefined, [], true);
-
-		expect(types(c)).toEqual([0, 1, 2, 3]);
-		expect(ElementsOf(c.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'b1', 'c1', 'r1']);
-		expect(c.AddAll).toBe(true);
-	});
-
 	test('an added group the lasso does not hold is left out', () => {
 		let c = make('Links 1650', ['Links 900']);
 
@@ -409,17 +414,17 @@ describe('groups added to the one acted upon during a drag (AddGroupKey)', () =>
 
 	test('added groups keep their kind when Alt changes the groups: a size stands for all links, all links for every size', () => {
 		run('LastModifierKeys = ALT');
-		let held = make('Checkboxes', ['Links 1240']);
+		let held = make('Clickable 1440', ['Links 1240']);
 
 		run('LastModifierKeys = 0');
-		let released = make('Checkboxes', ['Links']);
+		let released = make('Clickable 1440', ['Links']);
 
-		expect(ElementsOf(held.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'c1']);
-		expect(ElementsOf(released.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'c1']);
+		expect(ElementsOf(held.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'b1']);
+		expect(ElementsOf(released.ActOn)).toEqual(['t1', 'u1', 't2', 'u2', 'b1']);
 	});
 
 	test('an empty collection acts on nothing', () => {
-		let c = new(run('CategorizedCollection'))([], undefined, [group('Links 1650')], true);
+		let c = new(run('CategorizedCollection'))([], undefined, [group('Links 1650')]);
 
 		expect(c.ActTypes).toEqual([]);
 		expect(c.ActOn).toEqual([]);

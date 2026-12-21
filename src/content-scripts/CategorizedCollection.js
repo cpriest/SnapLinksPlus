@@ -7,6 +7,9 @@ const CT_LINKS        = 'Links',
 		CT_CHECKBOXES   = 'Checkboxes',
 		CT_RADIOBUTTONS = 'Radio Buttons';
 
+// The kinds that can be acted upon together (Prefs.AddGroupKey): buttons are mostly links in the form of a button
+const COMBINABLE = [CT_LINKS, CT_CLICKABLE];
+
 // The elements that show a picture, eg: in a link; not an SVG, mostly an icon
 const PICTURES = 'img, picture, video, canvas, input[type="image"]';
 
@@ -25,27 +28,25 @@ const PICTURES = 'img, picture, video, canvas, input[type="image"]';
  * @property {HTMLInputElement[]}	Checkboxes		The INPUT elements in the collection that are checkboxes
  * @property {HTMLInputElement[]}	RadioButtons	The INPUT elements in the collection that are radio buttons
  *
- * @property {ElementGroup[]}		Groups			In category order, the largest font first; a tap of Prefs.SwitchGroupKey moves between them
+ * @property {ElementGroup[]}		Groups			In category order, the largest font first; Prefs.SwitchGroupKey moves between them
  * @property {string|undefined}		GroupKey		The key of the group the action acts upon
  * @property {GroupId|undefined}	ChosenGroup		The group the user switched to during this drag, undefined until they do
- * @property {GroupId[]}			AddedGroups		The groups the user added during this drag (Prefs.AddGroupKey), acted upon with GroupKey's
- * @property {boolean}				AddAll			The user added every group: all elements of every kind are acted upon
+ * @property {GroupId[]}			AddedGroups		The groups of links and clickable elements the user added during this drag (Prefs.AddGroupKey),
+ *													acted upon with GroupKey's when that is one of links or clickable elements too
  * @property {string[]}				ActTypes		The CT_* constants of the kinds the action acts upon, in category order: GreatestType and the added groups'
  */
 class CategorizedCollection {
 	/**
 	 * @param {Element[]|Set} tElems			The elements to categorize
 	 * @param {GroupId}       [ChosenGroup]		The group to act upon (see Groups), or else the largest of its category, when the collection holds one
-	 * @param {GroupId[]}     [AddedGroups]		Groups to act upon as well, those the collection holds
-	 * @param {boolean}       [AddAll]			Act upon every group
+	 * @param {GroupId[]}     [AddedGroups]		Groups to act upon as well, see IsAdded()
 	 */
-	constructor(tElems = [], ChosenGroup = undefined, AddedGroups = [], AddAll = false) {
+	constructor(tElems = [], ChosenGroup = undefined, AddedGroups = []) {
 		if(!tElems || !tElems[Symbol.iterator])
 			throw new TypeError('CategorizedCollection requires an interable for its first parameter.');
 
 		this.ChosenGroup = ChosenGroup;
 		this.AddedGroups = AddedGroups;
-		this.AddAll      = AddAll;
 		this.CategorizeMatches(Array.from(tElems));
 	}
 
@@ -78,6 +79,17 @@ class CategorizedCollection {
 	}
 
 	/**
+	 * The group acted upon, if it is one that Prefs.AddGroupKey adds: links or clickable elements
+	 *
+	 * @returns {GroupId|undefined}
+	 */
+	get AddableGroup() {
+		let group = this.Groups.find(({ Key, Type }) => Key === this.GroupKey && COMBINABLE.includes(Type));
+
+		return group && { Key: group.Key, Type: group.Type };
+	}
+
+	/**
 	 * An alias for returning a collection of all {Element}s in all categories
 	 *
 	 * @returns {Element[]}
@@ -94,7 +106,7 @@ class CategorizedCollection {
 	}
 
 	/**
-	 * The number of groups the user added that the collection holds (see AddedGroups)
+	 * The number of groups in the collection that the user added, see IsAdded()
 	 *
 	 * @returns {number}
 	 */
@@ -191,7 +203,7 @@ class CategorizedCollection {
 		// Links and clickable elements keep their largest font, the first group of their kind
 		let Every = { [CT_LINKS]: this.Links, [CT_CLICKABLE]: this.Clickable };	// In page order
 
-		for(let type of [CT_LINKS, CT_CLICKABLE])
+		for(let type of COMBINABLE)
 			this.KeepGroups(type, this.Groups.filter(group => group.Type == type).slice(0, 1), Every[type]);
 
 		// Pre-calculate greatest count of categorized elements; clickable elements win only when nothing else is selected (#282)
@@ -214,13 +226,14 @@ class CategorizedCollection {
 
 		this.ActTypes = [];
 		if(Acted) {
-			let ActedGroups = this.Groups.filter(group => group === Acted || this.IsAdded(group));
-
 			this.GreatestType = Acted.Type;
 			this.GroupKey     = Acted.Key;
+
+			let ActedGroups = this.Groups.filter(group => group === Acted || this.IsAdded(group));
+
 			this.ActTypes     = [CT_LINKS, CT_CLICKABLE, CT_CHECKBOXES, CT_RADIOBUTTONS].filter(type => ActedGroups.some(group => group.Type == type));
 
-			for(let type of [CT_LINKS, CT_CLICKABLE]) {
+			for(let type of COMBINABLE) {
 				if(this.ActTypes.includes(type))
 					this.KeepGroups(type, ActedGroups.filter(group => group.Type == type), Every[type]);
 			}
@@ -442,14 +455,14 @@ class CategorizedCollection {
 	}
 
 	/**
-	 * Whether the user added the group, see AddedGroups and AddAll
+	 * Whether the user added the group and it is acted upon: not while the group acted upon is one of checkboxes or radio buttons
 	 *
 	 * @param {GroupId} Group
 	 *
 	 * @returns {boolean}
 	 */
 	IsAdded(Group) {
-		return this.AddAll || this.AddedGroups.some(added => CategorizedCollection.SameGroup(added, Group));
+		return COMBINABLE.includes(this.GreatestType) && this.AddedGroups.some(added => CategorizedCollection.SameGroup(added, Group));
 	}
 
 	/**

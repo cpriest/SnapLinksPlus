@@ -168,15 +168,12 @@ describe('link counter', () => {
 		expect(label().style).toMatchObject(expected);
 	});
 
-	test('lists each kind acted upon and the groups added (AddGroupKey), or (all)', () => {
-		let groups = [{ Key: 'Links 1650' }, { Key: 'Links 1240' }, { Key: 'Checkboxes' }],
-			several = { ActTypes: ['Links', 'Checkboxes'], Links: [{ href: 'http://a/' }], Counts: new Map([['Checkboxes', 3]]), Groups: groups, GroupKey: 'Checkboxes' };
-
-		run('(c) => pub(ElementsSelected, c)')({ ...several, AddedCount: 1 });
-		expect(label().textContent).toBe('1 Links + 3 Checkboxes (3/3, 1 added)');
-
-		run('(c) => pub(ElementsSelected, c)')({ ...several, AddedCount: 3, AddAll: true });
-		expect(label().textContent).toBe('1 Links + 3 Checkboxes (all)');
+	test('lists each kind acted upon and how many groups were added (AddGroupKey)', () => {
+		run('(c) => pub(ElementsSelected, c)')({
+			ActTypes:   ['Links', 'Clickable'], Links:      [{ href: 'http://a/' }], Counts:     new Map([['Clickable', 3]]), AddedCount: 1,
+			Groups:     [{ Key: 'Links 1650' }, { Key: 'Links 1240' }, { Key: 'Clickable 1440' }], GroupKey:   'Clickable 1440',
+		});
+		expect(label().textContent).toBe('1 Links + 3 Clickable (3/3, 1 added)');
 	});
 
 	test.each([

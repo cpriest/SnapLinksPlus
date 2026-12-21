@@ -14,9 +14,6 @@ let SvgOverlay;
 /** @type {Number}            The bitmask of modifier keys for the last mouse move event */
 let LastModifierKeys;
 
-/** A press of Prefs.SwitchGroupKey released within this many ms is a tap, a longer one is held (Alt held selects links of every size) */
-const KEY_TAP_MS = 500;
-
 /**
  * Returns true if the URL matches one of the site patterns in the list, one pattern per line:
  *    example.com              the host and all of its subdomains
@@ -75,6 +72,9 @@ class EventHandler {
 		this.onKeyUp           = this.onKeyUp.bind(this);
 		this.onBlur            = this.onBlur.bind(this);
 		this.onMouseDown       = this.onMouseDown.bind(this);
+
+		/** @type {Set<string>}    The group keys (Prefs.SwitchGroupKey, Prefs.AddGroupKey) pressed during a drag and still down, see KeyId() */
+		this.GroupKeysDown = new Set();
 
 		docElem.addEventListener('scroll', (e) => {
 			pub(ElementPositionsChanged, {});
@@ -150,10 +150,7 @@ class EventHandler {
 	 */
 	onMouseMove(e) {
 		this.LastMouseEvent = AddModsToEvent(e);
-		this.MouseMods      = e.mods;
-
-		// Alt held selects links of every size, but not while its press may still be a tap that switches groups (see onKeyHeld())
-		LastModifierKeys = Prefs.SwitchGroupKey == 'Alt' && this.IsKeyTap() ? e.mods & ~ALT : e.mods;
+		LastModifierKeys    = e.mods;
 	}
 
 	/**
@@ -200,126 +197,72 @@ class EventHandler {
 	}
 
 	/**
+	 * Escape cancels the drag.  A press of Prefs.SwitchGroupKey acts upon the next group of elements in the lasso, one of
+	 *	Prefs.AddGroupKey adds the group; both are kept from the page, where they would type or be a shortcut.
+	 *
 	 * @param {KeyboardEvent} e
 	 */
 	onKeyDown(e) {
 		e = AddModsToEvent(e);
-		if(!this.Dragging) {
-			// After the drag, the add key still held at its end (see EndDrag()): its auto-repeat is kept from the page too
-			if(this.AddKeyDown && this.IsAddGroupKey(e))
-				e.stop();
+
+		// The auto-repeat of a group key, also after the drag (Firefox on Linux does not always flag it as a repeat)
+		if(this.GroupKeysDown.has(this.KeyId(e))) {
+			e.stop();
 			return;
 		}
+		if(!this.Dragging)
+			return;
+
 		if(e.key == 'Escape') {
 			this.EndDrag(e);
 			e.stop();
-		} else if(e.key == Prefs.SwitchGroupKey) {
-			// Auto-repeat keeps the time of the first press.  Kept from the browser, as is the release: Alt alone shows Firefox's menu bar
-			if(!e.repeat) {
-				this.KeyDownAt     = Date.now();
-				this.KeyTapStopped = false;
-				clearTimeout(this.KeyHeldTimer);
-				this.KeyHeldTimer = setTimeout(() => this.onKeyHeld(), KEY_TAP_MS);
-			}
-			e.preventDefault();
+		} else if(e.key == 'Alt') {
+			e.preventDefault();	// Alt alone shows Firefox's menu bar
 		} else {
-			if(!e.repeat && this.KeyDownAt !== undefined) {
-				// Another key, also Prefs.AddGroupKey: a shortcut, not a tap, so the switch key counts as held (not the auto-repeat of a key held from before)
-				this.KeyTapStopped = true;
-				this.onKeyHeld();
-			}
-			if(this.IsAddGroupKey(e)) {
-				// A tap adds the group, held it adds every group (onAddKeyHeld()).  Kept from the page, where it would type or be a shortcut.
-				//	Its auto-repeat is a press while it is down: Firefox on Linux does not always flag it as a repeat
-				if(!e.repeat && !this.AddKeyDown) {
-					this.AddKeyDown  = true;
-					this.AddKeyTimer = setTimeout(() => this.onAddKeyHeld(), KEY_TAP_MS);
-				}
-				e.stop();
-			}
+			let switches = this.IsKey(e, Prefs.SwitchGroupKey);
+
+			if(!switches && !this.IsKey(e, Prefs.AddGroupKey))
+				return;
+			e.stop();
+			if(e.repeat)	// Held since before the drag
+				return;
+
+			this.GroupKeysDown.add(this.KeyId(e));
+			if(switches)
+				this.ElemIndex.SwitchGroup(this.SelectedElements);
+			else
+				this.ElemIndex.AddGroup(this.SelectedElements);
 		}
 	}
 
 	/**
-	 * A tap of Prefs.SwitchGroupKey, a press and release during the drag, acts upon the next group of elements in the lasso, a tap of
-	 *	Prefs.AddGroupKey adds the group.  A release after the drag (the key was held at its end) is only kept from the page.
+	 * The release of a group key pressed during the drag is kept from the page as its press was, also after the drag
 	 *
 	 * @param {KeyboardEvent} e
 	 */
 	onKeyUp(e) {
 		e = AddModsToEvent(e);
-		if(!this.Dragging) {
-			// The release of a key held at the end of the drag is kept from the page: Alt alone shows Firefox's menu bar, the add key would reach the page
-			if(e.key == Prefs.SwitchGroupKey && this.KeyDownAt !== undefined) {
-				e.preventDefault();
-				delete this.KeyDownAt;
-			}
-			if(this.AddKeyDown && this.IsAddGroupKey(e)) {
-				e.stop();
-				delete this.AddKeyDown;
-			}
-			this.EndKeyWait();
-			return;
-		}
-		if(this.IsAddGroupKey(e)) {
-			if(this.AddKeyTimer)	// Released within the tap time
-				this.ElemIndex.AddGroup(this.SelectedElements);
-			clearTimeout(this.AddKeyTimer);
-			delete this.AddKeyTimer;
-			delete this.AddKeyDown;
+		if(this.GroupKeysDown.delete(this.KeyId(e))) {
 			e.stop();
-			return;
+			this.EndKeyWait();
+		} else if(this.Dragging && e.key == 'Alt') {
+			e.preventDefault();	// Alt alone shows Firefox's menu bar
 		}
-		if(e.key != Prefs.SwitchGroupKey || this.KeyDownAt === undefined)
-			return;
-
-		let tapped = this.IsKeyTap();
-
-		clearTimeout(this.KeyHeldTimer);
-		delete this.KeyDownAt;
-		e.preventDefault();
-		if(tapped)
-			this.ElemIndex.SwitchGroup(this.SelectedElements);
 	}
 
 	/**
-	 * The switch key is held longer than a tap, or still at the mouse release: the modifier keys of the last mouse move count in full
-	 *	again, ie: Alt held selects links of every size, as it did before its press could become a tap
-	 */
-	onKeyHeld() {
-		clearTimeout(this.KeyHeldTimer);
-		if(this.MouseMods === undefined || LastModifierKeys === this.MouseMods)
-			return;
-
-		LastModifierKeys = this.MouseMods;
-		if(this.ElemIndex.LastDragDims)
-			pub(ElementsSelected, this.ElemIndex.Search(this.ElemIndex.LastDragDims));
-	}
-
-	/**
-	 * Prefs.AddGroupKey is held longer than a tap: every group in the lasso is acted upon, or again the current one alone, and its release adds nothing
-	 */
-	onAddKeyHeld() {
-		this.AddKeyTimer = null;
-		this.ElemIndex.AddAllGroups();
-	}
-
-	/**
-	 * After the drag, the page lost the focus: the release of a key held at the end of the drag goes elsewhere
+	 * The page lost the focus: the release of a key held now goes elsewhere
 	 */
 	onBlur() {
-		if(this.Dragging)
-			return;
-		delete this.KeyDownAt;
-		delete this.AddKeyDown;
+		this.GroupKeysDown.clear();
 		this.EndKeyWait();
 	}
 
 	/**
-	 * Stops listening to the keyboard after the drag, once no key held at its end is down
+	 * Stops listening to the keyboard after the drag, once no group key pressed during it is down
 	 */
 	EndKeyWait() {
-		if(this.KeyDownAt !== undefined || this.AddKeyDown)
+		if(this.Dragging || this.GroupKeysDown.size)
 			return;
 		document.removeEventListener('keydown', this.onKeyDown, true);
 		document.removeEventListener('keyup', this.onKeyUp, true);
@@ -327,23 +270,26 @@ class EventHandler {
 	}
 
 	/**
-	 * Whether the key is Prefs.AddGroupKey, in either case (Shift, Caps Lock)
+	 * Whether the event is of the key that types the character, in either case (Shift, Caps Lock)
 	 *
 	 * @param {KeyboardEvent} e
+	 * @param {string}        char    Prefs.SwitchGroupKey or Prefs.AddGroupKey, '' for none
 	 *
 	 * @returns {boolean}
 	 */
-	IsAddGroupKey(e) {
-		return Boolean(Prefs.AddGroupKey) && String(e.key).toLowerCase() === Prefs.AddGroupKey.toLowerCase();
+	IsKey(e, char) {
+		return Boolean(char) && String(e.key).toLowerCase() === char.toLowerCase();
 	}
 
 	/**
-	 * Whether Prefs.SwitchGroupKey is down since the drag, not long enough to be held and with no other key pressed since
+	 * Identifies the physical key, whose character can change while it is down (eg: Shift pressed after it)
 	 *
-	 * @returns {boolean}
+	 * @param {KeyboardEvent} e
+	 *
+	 * @returns {string}
 	 */
-	IsKeyTap() {
-		return this.KeyDownAt !== undefined && !this.KeyTapStopped && Date.now() - this.KeyDownAt < KEY_TAP_MS;
+	KeyId(e) {
+		return e.code || String(e.key).toLowerCase();
 	}
 
 	/**
@@ -362,8 +308,6 @@ class EventHandler {
 	 */
 	BeginDrag(e) {
 		this.Dragging = true;
-		delete this.KeyDownAt;
-		delete this.MouseMods;
 		this.SetContextMenuShown(false);
 		this.FirstInit();
 		this.ElemIndex.ResetGroups();	// Each drag starts with the default group, also after Shift+Escape (no DragCompleted)
@@ -389,6 +333,7 @@ class EventHandler {
 		document.addEventListener('mousemove', this.onMouseMove, true);
 		document.addEventListener('keydown', this.onKeyDown, true);
 		document.addEventListener('keyup', this.onKeyUp, true);
+		window.addEventListener('blur', this.onBlur);
 
 		this.mmTimer = setInterval(this.onMouseMoveInterval.bind(this), 30);
 	}
@@ -465,15 +410,9 @@ class EventHandler {
 		this.Dragging = false;
 		//noinspection JSVoidFunctionReturnValueUsed
 		this.mmTimer = clearInterval(this.mmTimer);
-		clearTimeout(this.KeyHeldTimer);
-		clearTimeout(this.AddKeyTimer);	// Held at the release, it is no tap
-		delete this.AddKeyTimer;
 
 		switch(e.type) {
 			case 'mouseup':
-				// The switch key held at the release is no tap any more: Alt held acts on links of every size
-				if(this.KeyDownAt !== undefined)
-					this.onKeyHeld();
 				if(this.CurrentSelection.IsLargeEnoughToActivate()) {
 					if(Prefs.ActivateMouseButton == RMB)	// Only a right-button release brings a context menu, else this would stop the next one
 						this.StopNextContextMenu();
@@ -503,8 +442,6 @@ class EventHandler {
 
 		document.removeEventListener('mouseup', this.onMouseUp, true);
 		document.removeEventListener('mousemove', this.onMouseMove, true);
-		// A key still held: onKeyDown() and onKeyUp() keep its auto-repeat and release from the page too (Firefox shows its menu bar on a release of Alt)
-		window.addEventListener('blur', this.onBlur);
 		this.EndKeyWait();
 
 //		if(document.releaseCapture)
