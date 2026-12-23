@@ -46,6 +46,20 @@ function stubHitTesting(placements, els, coveredBy = {}) {
 	});
 }
 
+/** jsdom has no Element.checkVisibility(), this answers from the computed styles of the element and its ancestors */
+function stubCheckVisibility() {
+	Element.prototype.checkVisibility = function ({ opacityProperty, visibilityProperty } = {}) {
+		if(visibilityProperty && getComputedStyle(this).visibility !== 'visible')
+			return false;
+		for(let el = this; el; el = el.parentElement) {
+			let style = getComputedStyle(el);
+			if(style.display === 'none' || (opacityProperty && style.opacity === '0'))
+				return false;
+		}
+		return true;
+	};
+}
+
 /**
  * Records every listener added from now on so they can all be removed, as the scripts attach theirs to the
  * shared jsdom document and would otherwise keep reacting in later tests.
@@ -73,4 +87,4 @@ function trackListeners() {
 	};
 }
 
-module.exports = { rectOf, place, build, setDocumentSize, stubEmptyLayout, stubHitTesting, trackListeners };
+module.exports = { rectOf, place, build, setDocumentSize, stubEmptyLayout, stubHitTesting, stubCheckVisibility, trackListeners };

@@ -170,6 +170,18 @@ class RectMapper {
 }
 
 /**
+ * A closed menu is often still laid out, only hidden with visibility: hidden or opacity: 0 next to pointer-events: none.
+ * The own opacity of a checkbox or radio does not count, a styled one is often a transparent input over a drawn box.
+ *
+ * @param {Element} elem
+ * @return {boolean}
+ */
+function IsShown(elem) {
+	let opacityElem = elem.matches('input[type=checkbox], input[type=radio]') ? elem.parentElement : elem;
+	return elem.checkVisibility({ visibilityProperty: true }) && opacityElem.checkVisibility({ opacityProperty: true });
+}
+
+/**
  * This class is responsible for:
  *  - Identifying/Tracking which elements in the document are selectable
  *  - Quickly filtering selectable elements by a document coordinate rect
@@ -381,7 +393,7 @@ class ElementIndexer {
 							let elPoint = document.elementFromPoint(left, top);
 
 							if(elPoint != elem && !elem.contains(elPoint) && elPoint.tagName !== 'LABEL' &&
-							!(elPoint.contains(elem) && getComputedStyle(elem).pointerEvents === 'none') &&
+							!(elPoint.contains(elem) && getComputedStyle(elem).pointerEvents === 'none' && IsShown(elem)) &&
 							!Array.from(elem.labels || []).some(label => label.contains(elPoint))) {
 								elemNotes.Obscured = true;
 								this.BoundaryIndex[j].delete(elem);
