@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-The answers to give in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) for the item `ikglmligndmabebhnicldebpekldnabm`. Edge Add-ons asks for the same in [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview). Keep this page in step with `src/templates/manifest.hbs`: a permission added there needs a justification here and in the dashboard, or review rejects the version.
+The answers to give in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) for the item `ikglmligndmabebhnicldebpekldnabm`. Edge Add-ons asks for the same in [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), for the [product](https://microsoftedge.microsoft.com/addons/detail/snap-links/inhjdnhkeabjdjpibdgpjegnmgdamgho) `90f7726b-2e4b-4fe5-83cc-e288a27ebf36`. Keep this page in step with `src/templates/manifest.hbs`: a permission added there needs a justification here and in the dashboard, or review rejects the version.
 
 ## Package
 
@@ -53,13 +53,14 @@ Select many links, checkboxes, radio buttons or buttons on a page at once by dra
 | `clipboardWrite` | The "Copy links" action writes the URLs (and titles, if the user chose that format) of the selected links to the clipboard. |
 | `offscreen` | The service worker has no clipboard. An offscreen document with the CLIPBOARD reason writes the copied links. It closes when the copy is done. |
 | `bookmarks` (optional) | Requested only when the user chooses the "Bookmark links" action. Creates one folder with the selected links. |
+| `history` (optional, new after 3.3.0) | Requested only when the user turns on "Open only links I have not visited before". Looks up whether the selected links are in the browsing history, and leaves out those that are. Nothing read from the history is stored or sent. |
 | Host permission (content scripts on `<all_urls>`, all frames) | The user can drag a selection on any page, and in its frames. The content script draws the rectangle, finds the links and form elements inside it, and acts on them. It reads no page content other than the selected elements, and sends nothing off the device. |
 
 **Remote code**: No, I am not using remote code. All JavaScript is in the package.
 
-**Data usage**: check none of the data types. Check all three certifications (no sale of data, no use unrelated to the single purpose, no use for credit decisions).
+**Data usage**: up to 3.3.0, none of the data types. From the first version with the `history` permission, check **Web history**: Chrome wants data disclosed that is [only processed on the user's device](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) too. Check all three certifications (no sale of data, no use unrelated to the single purpose, no use for credit decisions).
 
-**Privacy policy URL**: leave it empty. The store asks for one only when the item collects user data.
+**Privacy policy URL**: <https://cpriest.github.io/SnapLinksPlus/#/Privacy>, from the first version with the `history` permission. Both stores ask for a policy once an extension reads the browsing history, on the device only included ([Chrome](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [Edge, 1.5](https://learn.microsoft.com/legal/microsoft-edge/extensions/developer-policies)).
 
 ## Distribution
 

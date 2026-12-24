@@ -169,6 +169,9 @@ BODY[data-page="Updated.md"] .markdown-section > h1:not([id=release-notes]) A {
 #install-chrome span {
 	background: transparent url(https://cdnjs.cloudflare.com/ajax/libs/browser-logos/45.3.0/chrome/chrome_32x32.png) 12px 50% no-repeat;
 }
+#install-edge span {
+	background: transparent url(https://cdnjs.cloudflare.com/ajax/libs/browser-logos/74.1.0/edge/edge_32x32.png) 12px 50% no-repeat;
+}
 #download-zip span {
 	background: transparent url(../images/zip-icon.png) 12px 50% no-repeat;
 }

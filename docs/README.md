@@ -42,6 +42,7 @@
 <section id="downloads">
     <a href="https://addons.mozilla.org/en-US/firefox/addon/snaplinksplus/" id="install-firefox" class="button"><span>Add To Firefox</span></a>
     <a href="https://chrome.google.com/webstore/detail/snap-links/ikglmligndmabebhnicldebpekldnabm" id="install-chrome" class="button"><span>Add To Chrome</span></a>
+    <a href="https://microsoftedge.microsoft.com/addons/detail/snap-links/inhjdnhkeabjdjpibdgpjegnmgdamgho" id="install-edge" class="button"><span>Add To Edge</span></a>
     <!--<a href="https://github.com/cpriest/SnapLinksPlus" id="view-on-github" class="button"><span>View on GitHub</span></a>-->
 </section>
 
