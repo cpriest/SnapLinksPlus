@@ -461,6 +461,63 @@ describe('history permission for skipping visited links (#475)', () => {
 	});
 });
 
+describe('turning Snap Links on and off (#612)', () => {
+	const settle = async () => { for(let i = 0; i < 8; i++) await Promise.resolve(); };
+	const commands = (shortcut) => ({
+		getAll:               jest.fn(async () => [{ name: '_execute_action', shortcut }]),
+		openShortcutSettings: jest.fn(async () => {}),
+	});
+
+	test('no note while it is on', async () => {
+		await load();
+		await settle();
+
+		expect(el('TurnedOff').hidden).toBe(true);
+	});
+
+	test('while it is off a note says so, and its button turns it on', async () => {
+		await load({ Enabled: false });
+		await settle();
+		expect(el('TurnedOff').hidden).toBe(false);
+
+		el('TurnOn').click();
+		await settle();
+		expect(stored().Enabled).toBe(true);
+
+		browser.fireStorageChanged({ Enabled: { newValue: true, oldValue: false } }, 'sync');
+		expect(el('TurnedOff').hidden).toBe(true);
+	});
+
+	test('the note follows the toolbar button', async () => {
+		await load();
+		await settle();
+
+		browser.fireStorageChanged({ Enabled: { newValue: false } }, 'sync');
+		expect(el('TurnedOff').hidden).toBe(false);
+	});
+
+	test('shows the shortcut, and a new one on coming back from the browser\'s shortcuts page', async () => {
+		await load({}, { commands: commands('') });
+		await settle();
+		expect(el('ToggleShortcutKeys').textContent).toBe('not set');
+
+		el('ChangeToggleShortcut').click();
+		expect(browser.commands.openShortcutSettings).toHaveBeenCalledTimes(1);
+
+		browser.commands.getAll.mockResolvedValue([{ name: '_execute_action', shortcut: 'Alt+Shift+S' }]);
+		window.dispatchEvent(new Event('focus'));
+		await settle();
+		expect(el('ToggleShortcutKeys').textContent).toBe('Alt+Shift+S');
+	});
+
+	test('a browser without shortcuts (Firefox for Android) shows no shortcut line', async () => {
+		await load();
+		await settle();
+
+		expect(el('ToggleShortcut').hidden).toBe(true);
+	});
+});
+
 describe('access to all websites (Manifest V3)', () => {
 	let allSites, onAdded;
 	const permissions = () => ({
