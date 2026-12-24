@@ -80,7 +80,16 @@ describe.each(Targets)('build/%s', (target) => {
 		let scripts = [...BackgroundScripts(target), ...m.content_scripts.flatMap(cs => cs.js)];
 
 		expect(scripts.filter(s => /Dev/.test(path.basename(s)))).toEqual([]);
-		expect(Object.keys(m.commands)).toEqual([]);
+		expect(Object.keys(m.commands).filter(name => name.startsWith('dev-'))).toEqual([]);
+	});
+
+	test('the toolbar button has icons and a shortcut without a default key, for the user to set (#612)', () => {
+		let m = manifest();
+
+		for(let icon of Object.values(m.action.default_icon))
+			expect({ icon, exists: exists('build', target, icon) }).toEqual({ icon, exists: true });
+		expect(m.action).not.toHaveProperty('default_popup');	// With a popup, a click would not reach action.onClicked
+		expect(m.commands).toEqual({ _execute_action: { description: expect.any(String) } });
 	});
 
 	test('browser-polyfill is bundled for Chrome only', () => {

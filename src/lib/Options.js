@@ -76,7 +76,11 @@ class Options {
 				devModeElem.addEventListener('change', UpdateCheckboxState);
 				UpdateCheckboxState();
 			})
-			.then(() => this.SetupResetColors())
+			.then(() => {
+				this.SetupResetColors();
+				this.SetupTurnedOffNote();
+				this.SetupToggleShortcut();
+			})
 			.then(() => {
 				let action = $('#DefaultAction')[0], skip = $('#SkipVisitedLinks')[0];
 
@@ -106,6 +110,42 @@ class Options {
 			HighlightColor:     this.prefs.Defaults.HighlightColor,
 		}));
 		$('#LegacyColors')[0]?.addEventListener('click', () => setColors({ SelectionRectColor: '#00c800', HighlightColor: '#00ff00' }));
+	}
+
+	/**
+	 * While Snap Links is turned off (Prefs.Enabled, #612) a note says so, with a button to turn it on
+	 */
+	SetupTurnedOffNote() {
+		let note   = $('#TurnedOff')[0],
+			update = () => { note.hidden = this.prefs.Enabled; };
+
+		$('#TurnOn')[0].addEventListener('click', () => { this.prefs.Enabled = true; });
+		this.prefs.onChanged(update);
+		update();
+	}
+
+	/**
+	 * Shows the shortcut that turns Snap Links on and off (#612).  The browser stores it and has a page to change it.
+	 */
+	SetupToggleShortcut() {
+		if(!browser.commands) {	// Firefox for Android has no shortcuts
+			$('#ToggleShortcut')[0].hidden = true;
+			return;
+		}
+
+		let update = async () => {
+			let command = (await browser.commands.getAll()).find(({ name }) => name == '_execute_action');
+			$('#ToggleShortcutKeys')[0].textContent = command?.shortcut || 'not set';
+		};
+
+		$('#ChangeToggleShortcut')[0].addEventListener('click', () => {
+			if(this.isFireFox)
+				browser.commands.openShortcutSettings();
+			else
+				browser.tabs.create({ url: 'chrome://extensions/shortcuts' });
+		});
+		window.addEventListener('focus', update);	// Back from the browser's page
+		update();
 	}
 
 	/**

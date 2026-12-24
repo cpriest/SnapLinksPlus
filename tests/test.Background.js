@@ -2,7 +2,7 @@
 
 /* global test, expect, describe, beforeEach, jest, require */
 
-const { loadScripts, makeBrowser } = require('./_support/loadScripts');
+const { loadScripts, makeBrowser, makeAction } = require('./_support/loadScripts');
 
 const Scripts = ['StoragePrefs.js', 'globals.js', 'background-scripts/background.js'];
 
@@ -77,6 +77,7 @@ const load = async (globals = {}, stores = undefined) => {
 	browser = {
 		...makeBrowser(stores),
 		tabs:            strip.api,
+		action:          makeAction(),
 		notifications:   { create: jest.fn(async () => 'n'), onClicked: { addListener: jest.fn() } },
 		browserSettings: {
 			contextMenuShowEvent: {
@@ -90,6 +91,7 @@ const load = async (globals = {}, stores = undefined) => {
 		sendMessage:     jest.fn(),
 		onMessage:       { addListener: jest.fn(), removeListener: jest.fn() },
 		onInstalled:     { addListener: jest.fn() },
+		onStartup:       { addListener: jest.fn() },
 		getManifest:     () => ({ version: '3.1.16' }),
 		getPlatformInfo: async () => ({ os: platformOs }),
 		getURL:          (path) => `moz-extension://snaplinks/${path}`,
@@ -1069,6 +1071,59 @@ describe('BookmarkLinks (#216)', () => {
  * Firefox runs background.js as an event page (Manifest V3): it unloads the page when idle and loads it again for the next
  * event.  Loading the scripts again into a fresh context, with the same browser, is what that looks like to the code.
  */
+describe('the toolbar button turns Snap Links on and off (#612)', () => {
+	const click = async () => {
+		browser.action.onClicked.addListener.mock.calls[0][0]();
+		await flush();
+	};
+	const badge = () => browser.action.setBadgeText.mock.lastCall[0].text;
+	const title = () => browser.action.setTitle.mock.lastCall[0].title;
+
+	/** Loads with real preferences, whose changes the storage mock reports as the browser does */
+	const loadStored = async (sync) => {
+		await load({}, { sync });
+		browser.storage.sync.set.mockImplementation(async (items) => {
+			let changes = Object.fromEntries(Object.entries(items).map(([key, newValue]) => [key, { newValue, oldValue: browser.storage.sync.data[key] }]));
+			Object.assign(browser.storage.sync.data, items);
+			browser.fireStorageChanged(changes, 'sync');
+		});
+	};
+
+	test('each click switches it, saves that, and shows it on the button', async () => {
+		await loadStored({});
+		expect(badge()).toBe('');
+		expect(title()).toBe('Snap Links is on, click to turn it off');
+
+		await click();
+		expect(browser.storage.sync.data.Enabled).toBe(false);
+		expect(badge()).toBe('off');
+		expect(title()).toBe('Snap Links is off, click to turn it on');
+
+		await click();
+		expect(browser.storage.sync.data.Enabled).toBe(true);
+		expect(badge()).toBe('');
+	});
+
+	test('a start of the background shows the saved state, which the browser forgets when it closes', async () => {
+		await loadStored({ Enabled: false });
+
+		expect(badge()).toBe('off');
+	});
+
+	test('a click that wakes the page waits for the preferences, so it switches the saved state', async () => {
+		let ready;
+		await loadStored({ Enabled: false });
+		run('(p) => { DOMReady = p; }')(new Promise(resolve => { ready = resolve; }));
+
+		await click();
+		expect(browser.storage.sync.data.Enabled).toBe(false);
+
+		ready();
+		await flush();
+		expect(browser.storage.sync.data.Enabled).toBe(true);
+	});
+});
+
 describe('event page (Manifest V3)', () => {
 	const contextGlobals = { navigator: { clipboard: { writeText: jest.fn() } }, chrome: { runtime: { PlatformOs: { WIN: 'win' } } } };
 
@@ -1092,7 +1147,7 @@ describe('event page (Manifest V3)', () => {
 
 	test('adds its listeners while the script runs, before Prefs have loaded, so that their events wake the page', () => {
 		let storageListeners = jest.spyOn(browser.storage.onChanged, 'addListener');
-		for(let event of [browser.runtime.onMessage, browser.runtime.onInstalled, browser.notifications.onClicked])
+		for(let event of [browser.runtime.onMessage, browser.runtime.onInstalled, browser.runtime.onStartup, browser.notifications.onClicked, browser.action.onClicked])
 			event.addListener.mockClear();
 		browser.storage.local.get = jest.fn(() => new Promise(() => {}));	// Prefs never finish loading
 
@@ -1101,6 +1156,8 @@ describe('event page (Manifest V3)', () => {
 		expect(browser.runtime.onMessage.addListener).toHaveBeenCalledWith(run('onMessage'));
 		expect(browser.runtime.onInstalled.addListener).toHaveBeenCalledTimes(1);
 		expect(browser.notifications.onClicked.addListener).toHaveBeenCalledWith(run('onNotificationClicked'));
+		expect(browser.action.onClicked.addListener).toHaveBeenCalledWith(run('onToolbarButtonClicked'));
+		expect(browser.runtime.onStartup.addListener).toHaveBeenCalledTimes(1);
 		expect(storageListeners).toHaveBeenCalledTimes(1);
 	});
 

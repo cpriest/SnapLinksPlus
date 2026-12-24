@@ -11,7 +11,7 @@ const fs   = require('fs');
 const path = require('path');
 const vm   = require('vm');
 
-const { makeBrowser } = require('./_support/loadScripts');
+const { makeBrowser, makeAction } = require('./_support/loadScripts');
 
 const SrcDir = path.resolve(__dirname, '../src');
 const Worker = 'background-scripts/service-worker.js';
@@ -27,11 +27,13 @@ function startWorker({ manifest = { commands: {} }, stores } = {}) {
 	Object.assign(browser.runtime, {
 		onMessage:       { addListener: jest.fn(), removeListener: jest.fn() },
 		onInstalled:     { addListener: jest.fn() },
+		onStartup:       { addListener: jest.fn() },
 		getPlatformInfo: jest.fn(async () => ({ os: 'win' })),
 		getURL:          (file) => `chrome-extension://snaplinks/${file}`,
 		sendMessage:     jest.fn(async () => true),
 	});
 	browser.notifications = { create: jest.fn(async () => 'n'), onClicked: { addListener: jest.fn() } };
+	browser.action        = makeAction();
 	browser.commands      = { onCommand: { addListener: jest.fn() } };	// DevBuild.js
 	browser.tabs          = { query: jest.fn(async () => [{ id: 1, index: 0, windowId: 1 }]), create: jest.fn(async (p) => ({ id: 9, ...p })), get: jest.fn() };
 

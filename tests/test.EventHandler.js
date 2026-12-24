@@ -652,6 +652,50 @@ describe('disabled sites (DisabledSites pref)', () => {
 	});
 });
 
+describe('turned off with the toolbar button (Enabled pref) (#612)', () => {
+	const setEnabled = (newValue) => browser.fireStorageChanged({ Enabled: { newValue, oldValue: !newValue } }, 'sync');
+
+	test('a drag does nothing and leaves the press and the context menu to the page', async () => {
+		cleanup();
+		cleanup = trackListeners();
+		await load({ sync: { Enabled: false } });
+
+		let e = down(50, 50);
+		move(450, 200);
+		up(450, 200);
+		let menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+		document.body.dispatchEvent(menu);
+
+		expect(e.defaultPrevented).toBe(false);
+		expect(menu.defaultPrevented).toBe(false);
+		expect(container()).toBeNull();
+		expect(sent()).toEqual([]);
+	});
+
+	test('a page that is already open follows the button at once, both ways', () => {
+		setEnabled(false);
+		drag([50, 50], [450, 200]);
+		expect(sent()).toEqual([]);
+
+		setEnabled(true);
+		drag([50, 50], [450, 200]);
+		expect(sent()).toHaveLength(1);
+	});
+
+	test('drag recovery after a context menu does not start a drag', async () => {
+		cleanup();
+		cleanup = trackListeners();
+		await load({ sync: { Enabled: false } }, true);
+
+		window.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		move(50, 50);
+		move(450, 200);
+
+		expect(run('SnapLinks.Dragging')).toBeFalsy();
+		expect(sent()).toEqual([]);
+	});
+});
+
 describe('GetClientDims (the viewport, not the page)', () => {
 	const dims = () => run('GetClientDims')();
 	const fake = (el, prop, value) => Object.defineProperty(el, prop, { value, configurable: true });

@@ -88,11 +88,11 @@
 		DIV > LABEL { display: inline-block; width: auto; }
 
 		/* Shown when bookmarking is the default action, or skipping visited links is on, but its permission is missing, eg: the options page opened after a selection,
-		   and when Snap Links may not run on all websites */
-		#BookmarkPermission, #HistoryPermission, #SitesPermission { width: fit-content; margin: 4px 0px 10px; padding: 6px 10px; border: 1px solid #c9a227; border-radius: 4px; background: #fff3cd; color: #3d3000; font-weight: bold; }
-		#BookmarkPermission BUTTON, #HistoryPermission BUTTON, #SitesPermission BUTTON { margin-left: 6px; font-weight: bold; }
+		   when Snap Links may not run on all websites, and when it is turned off */
+		#BookmarkPermission, #HistoryPermission, #SitesPermission, #TurnedOff { width: fit-content; margin: 4px 0px 10px; padding: 6px 10px; border: 1px solid #c9a227; border-radius: 4px; background: #fff3cd; color: #3d3000; font-weight: bold; }
+		#BookmarkPermission BUTTON, #HistoryPermission BUTTON, #SitesPermission BUTTON, #TurnedOff BUTTON { margin-left: 6px; font-weight: bold; }
 		@media (prefers-color-scheme: dark) {
-			#BookmarkPermission, #HistoryPermission, #SitesPermission { border-color: #8a6d0b; background: #3a2f05; color: #ffe08a; }
+			#BookmarkPermission, #HistoryPermission, #SitesPermission, #TurnedOff { border-color: #8a6d0b; background: #3a2f05; color: #ffe08a; }
 		}
 
 		/* Wraps onto as many lines as the width needs; a fixed height with column wrap overflowed sideways */
@@ -109,6 +109,11 @@
 <p id="SitesPermission" hidden>
 	Snap Links is not allowed to run on all websites, so selecting does nothing on the others:
 	<button id="GrantSitesPermission" type="button">Allow on all websites</button>
+</p>
+
+<p id="TurnedOff" hidden>
+	Snap Links is turned off, so selecting does nothing:
+	<button id="TurnOn" type="button">Turn on</button>
 </p>
 
 <label>
@@ -226,6 +231,11 @@
 	<span>Disable Snap Links on these sites (one per line):</span><br>
 	<textarea id="DisabledSites" rows="4" cols="60" spellcheck="false" placeholder="example.com&#10;maps.example.org/edit"></textarea>
 </label>
+
+<p id="ToggleShortcut" title="The toolbar button of Snap Links turns it off and on again.  The shortcut does the same as a click on the button.">
+	Shortcut to turn Snap Links on and off: <b id="ToggleShortcutKeys">not set</b>
+	<button id="ChangeToggleShortcut" type="button">Change shortcut</button>
+</p>
 
 <details id="UI_AdvancedOptions_Section">
 	<summary>Advanced Settings</summary>

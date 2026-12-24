@@ -117,11 +117,15 @@ class EventHandler {
 	}
 
 	/**
-	 * Returns true if this page, or the page this frame is in, matches a pattern in Prefs.DisabledSites
+	 * Returns true if Snap Links is turned off (#612), or this page, or the page this frame is in, matches a pattern in
+	 * Prefs.DisabledSites
 	 *
 	 * @returns {boolean}
 	 */
 	IsDisabledHere() {
+		if(!Prefs.Enabled)
+			return true;
+
 		let list = Prefs.DisabledSites;
 
 		if(!list)
