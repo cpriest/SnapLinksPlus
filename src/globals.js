@@ -94,6 +94,7 @@ const DefaultPrefs = {
 	ActivateModifiers:   NONE,
 	ActivateMouseButton: RMB,
 
+	Enabled:       true,	// Off: Snap Links does nothing on any page, the toolbar button and its shortcut switch it (#612)
 	DisabledSites: '',	// Sites where Snap Links does nothing, one pattern per line, see SiteListMatches()
 
 	ShowUpdateNotification: true,		// Controls whether version update notifications are shown

@@ -135,4 +135,14 @@ function loadScriptsInDom(files, browser = makeBrowser(), declare = []) {
 	return { run, browser };
 }
 
-module.exports = { loadScripts, loadScriptsInDom, makeBrowser };
+/** A stand-in for browser.action, the toolbar button */
+function makeAction() {
+	return {
+		setBadgeText:            jest.fn(),
+		setBadgeBackgroundColor: jest.fn(),
+		setTitle:                jest.fn(),
+		onClicked:               { addListener: jest.fn() },
+	};
+}
+
+module.exports = { loadScripts, loadScriptsInDom, makeBrowser, makeAction };

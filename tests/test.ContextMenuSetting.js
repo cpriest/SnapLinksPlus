@@ -4,6 +4,7 @@
 
 const fs = require('fs');
 const vm = require('vm');
+const { makeAction } = require('./_support/loadScripts');
 const source = fs.readFileSync(require.resolve('../src/background-scripts/background.js'), 'utf8');
 const storagePreferencesSource = fs.readFileSync(require.resolve('../src/StoragePrefs.js'), 'utf8');
 
@@ -47,20 +48,23 @@ function createBackgroundTestHarness({
 		COPY_TO_CLIPBOARD:             'CopyToClipboard',
 		BOOKMARK_LINKS_IN_FOLDER:      'BookmarkLinksInFolder',
 		Prefs:                         {
+			Enabled:   true,
 			...preferences,
 			Ready:     preferencesReady,
 			onChanged: callback => { observer = callback; },
 		},
-		PreferenceDefaults: { StorageAPI: activeStorageArea, ActivateMouseButton: RIGHT_MOUSE_BUTTON, DevMode: false, ...preferences },
+		PreferenceDefaults: { StorageAPI: activeStorageArea, Enabled: true, ActivateMouseButton: RIGHT_MOUSE_BUTTON, DevMode: false, ...preferences },
 		InitialStorageArea: activeStorageArea,
 		DOMReady:           preferencesReady,
 		browser:            {
 			storage,
+			action:          makeAction(),
 			browserSettings: firefox ? { contextMenuShowEvent } : undefined,
 			tabs:            { sendMessage: jest.fn().mockResolvedValue(undefined) },
 			runtime:         {
 				getPlatformInfo: jest.fn().mockResolvedValue({ os }),
 				onInstalled:     { addListener: jest.fn() },
+				onStartup:       { addListener: jest.fn() },
 				onMessage:       { addListener: listener => messageListeners.push(listener) },
 			},
 			notifications:   { onClicked: { addListener: jest.fn() } },
@@ -149,6 +153,22 @@ test('changing the activation button releases and reapplies context menu control
 	await harness.waitForContextMenuUpdates();
 	expect(harness.contextMenuShowEvent.clear).toHaveBeenCalledTimes(1);
 	expect(harness.contextMenuShowEvent.set).toHaveBeenCalledTimes(2);
+});
+
+test('turned off, context menus open as the browser opens them; turned on, on release again (#612)', async () => {
+	const harness = createBackgroundTestHarness({
+		preferences: { ActivateMouseButton: RIGHT_MOUSE_BUTTON, Enabled: false },
+		menuSetting: OURS,
+	});
+	await harness.startBackground();
+
+	expect(harness.contextMenuShowEvent.clear).toHaveBeenCalledTimes(1);
+	expect(harness.contextMenuShowEvent.set).not.toHaveBeenCalled();
+
+	harness.changePreference('Enabled', true);
+	await harness.waitForContextMenuUpdates();
+
+	expect(harness.contextMenuShowEvent.set).toHaveBeenCalledWith({ value: 'mouseup' });
 });
 
 test.each([

@@ -48,6 +48,12 @@ and other "clickable" elements.
 
 ?> SnapLinks will select the highest document-order radio button highlighted.
 
+# Turning it Off and On
+
+Click the Snap Links button in the toolbar to turn it off, and again to turn it on. While it is off, the button shows "off". Firefox, Chrome and Edge keep the button in the extensions menu (the puzzle piece) until you pin it to the toolbar.
+
+To use a keyboard shortcut instead, choose one with **Change shortcut** on the options page.
+
 # Behaviors
 ## Greatest of Types
 !> You can highlight multiple types of elements at the same time but SnapLinks will only act upon one group at a time. It will act upon the group with greatest number of elements.<br>

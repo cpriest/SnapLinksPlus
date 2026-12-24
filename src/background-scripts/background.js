@@ -82,7 +82,7 @@ function UpdateContextMenuSetting() {
 	if(!isFirefox || !browser.browserSettings?.contextMenuShowEvent)
 		return;
 
-	let useMouseUp = Prefs.ActivateMouseButton == RMB;
+	let useMouseUp = Prefs.Enabled && Prefs.ActivateMouseButton == RMB;
 	contextMenuSettingsChain = contextMenuSettingsChain.then(async () => {
 		let setting = browser.browserSettings.contextMenuShowEvent,
 			current = await setting.get({}),
@@ -100,6 +100,34 @@ function UpdateContextMenuSetting() {
 		}
 	}).catch(error => {
 		console.error('Snap Links could not update context menu timing:', error);
+	});
+}
+
+/**
+ * Shows on the toolbar button whether Snap Links is on (#612)
+ */
+function UpdateToolbarButton() {
+	let [state, other] = Prefs.Enabled ? ['on', 'off'] : ['off', 'on'];
+
+	browser.action.setBadgeText({ text: Prefs.Enabled ? '' : 'off' });
+	browser.action.setBadgeBackgroundColor({ color: '#666666' });
+	browser.action.setTitle({ title: `Snap Links is ${state}, click to turn it ${other}` });
+}
+
+/**
+ * Brings what the browser shows in line with the preferences: the toolbar button, and when the context menu opens
+ */
+function ApplyPrefs() {
+	UpdateToolbarButton();
+	UpdateContextMenuSetting();
+}
+
+/**
+ * Turns Snap Links on or off, on every page: they and ApplyPrefs() follow the preference (#612)
+ */
+function onToolbarButtonClicked() {
+	DOMReady.then(() => {
+		Prefs.Enabled = !Prefs.Enabled;
 	});
 }
 
@@ -649,24 +677,28 @@ browser.runtime.onInstalled.addListener((e) => {
 });
 browser.runtime.onMessage.addListener(onMessage);
 browser.notifications.onClicked.addListener(onNotificationClicked);
+browser.action.onClicked.addListener(onToolbarButtonClicked);	// Also the button's shortcut, the _execute_action command
 
-// Wakes the page when a preference changes, so a new ActivateMouseButton takes effect at once: a page woken by it reads the
-// new value as it starts (below), a page already running hears of it from Prefs.onChanged()
+// Wakes the page when a preference changes, so a new ActivateMouseButton or Enabled takes effect at once: a page woken by it
+// reads the new value as it starts (below), a page already running hears of it from Prefs.onChanged()
 browser.storage.onChanged.addListener(() => {});
+
+// Wakes the page when the browser starts: the browser forgets the toolbar button's badge and title when it closes
+browser.runtime.onStartup.addListener(() => {});
 
 DOMReady.then(() => {
 	Prefs.onChanged(key => {
-		if(key == 'ActivateMouseButton')
-			UpdateContextMenuSetting();
+		if(key == 'ActivateMouseButton' || key == 'Enabled')
+			ApplyPrefs();
 	});
 	// StoragePrefs may reload a different store without notifying its observers.
 	browser.storage.onChanged.addListener((changes, area) => {
 		if(area == 'local' && 'StorageAPI' in changes)
-			Prefs.Ready.then(UpdateContextMenuSetting).catch(error => {
+			Prefs.Ready.then(ApplyPrefs).catch(error => {
 				console.error('Snap Links could not load context menu preferences:', error);
 			});
 	});
-	UpdateContextMenuSetting();
+	ApplyPrefs();
 
 	if(Prefs.DevMode)
 		console.log('Snap Links reloaded %s', (new Date()).toLocaleString());

@@ -73,7 +73,7 @@ The background is a Firefox **event page** and a Chrome **service worker**: both
 
 ### Preferences
 
-Add a setting by putting a default in `DefaultPrefs` (`globals.js`), then a control in `options.html`. Rename or remove one by adding a step to `MigratePrefs()`. The 3.1.9 `OpenTabsAtEndOfTabBar` → `OpenTabs` migration is the model. `Dev_*` and `Debug_*` prefs are developer toggles and only act with `Prefs.DevMode`.
+Add a setting by putting a default in `DefaultPrefs` (`globals.js`), then a control in `options.html`. Rename or remove one by adding a step to `MigratePrefs()`. The 3.1.9 `OpenTabsAtEndOfTabBar` → `OpenTabs` migration is the model. `Dev_*` and `Debug_*` prefs are developer toggles and only act with `Prefs.DevMode`. `Enabled` has no control there: the toolbar button and its shortcut (the `_execute_action` command) switch it in `background.js` (#612).
 
 ## Conventions
 

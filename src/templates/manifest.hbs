@@ -72,8 +72,18 @@
 		]
 {{/Firefox}}
 	},
+	"action":                 {		{{! Turns Snap Links on and off, background.js shows the state in its title and badge (#612) }}
+		"default_title": "{{package.FullName}}",
+		"default_icon":  {
+			"32": "res/SnapLinksLogo32.png",
+			"64": "res/SnapLinksLogo64.png"
+		}
+	},
 	"commands":               {
-		{{#DevBuild}}
+		"_execute_action": {		{{! The toolbar button's shortcut.  No suggested_key: the user sets one, the options page leads there }}
+			"description": "Turn Snap Links on or off"
+		}
+		{{#DevBuild}},
 			"dev-do-1": {
 				"suggested_key": {
 					"default": "Alt+X"

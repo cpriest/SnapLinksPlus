@@ -43,7 +43,7 @@ function createEventHandlerTestHarness({
 		DOMReady:       Promise.resolve(),
 		browser:        { runtime },
 		console,
-		Prefs:          { ...preferences },
+		Prefs:          { Enabled: true, ...preferences },
 		SHIFT:          SHIFT_MODIFIER,
 		LMB:            LEFT_MOUSE_BUTTON,
 		RMB:            RIGHT_MOUSE_BUTTON,
@@ -277,7 +277,9 @@ function createFrameMessageRouter() {
 				getPlatformInfo: jest.fn().mockResolvedValue({ os: 'linux' }),
 				onMessage:       { addListener: listener => backgroundListeners.push(listener) },
 				onInstalled:     { addListener: jest.fn() },
+				onStartup:       { addListener: jest.fn() },
 			},
+			action:        { onClicked: { addListener: jest.fn() } },
 			notifications: { onClicked: { addListener: jest.fn() } },
 			storage:       { onChanged: { addListener: jest.fn() } },
 			tabs:          {
