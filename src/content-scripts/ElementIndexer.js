@@ -177,6 +177,8 @@ class RectMapper {
 class ElementIndexer {
 	/** Constructs a new ElementIndexer */
 	constructor() {
+		this.ResetGroups();
+
 		sub(DragRectChanged, (data) => {
 			if(!this.Elements)
 				this.UpdateIndex();
@@ -192,6 +194,7 @@ class ElementIndexer {
 		sub(DragCompleted, (data) => {
 			delete this._Elements;
 			delete this.LastDragDims;
+			this.ResetGroups();
 		});
 		// The page grew or shrank during the drag, eg: it loaded more results as it scrolled (#141): query it again
 		sub(DocSizeChanged, (data) => {
@@ -413,6 +416,47 @@ class ElementIndexer {
 		if(rr)
 			rr.report(Matches.size);
 
-		return new CategorizedCollection(Matches);
+		return new CategorizedCollection(Matches, this.ChosenGroup, this.AddedGroups);
+	}
+
+	/**
+	 * Acts upon the next group of the lasso's elements (see CategorizedCollection.Groups) for the rest of this drag, see Prefs.SwitchGroupKey
+	 *
+	 * @param {CategorizedCollection} Elements    The elements the lasso holds now
+	 */
+	SwitchGroup(Elements) {
+		if(!this.LastDragDims || !Elements || Elements.Groups.length < 2)
+			return;
+
+		this.ChosenGroup = Elements.NextGroup;
+		pub(ElementsSelected, this.Search(this.LastDragDims));
+	}
+
+	/**
+	 * Adds the group of links or clickable elements acted upon to those acted upon for the rest of this drag, or takes it out again,
+	 *	see Prefs.AddGroupKey.  Checkboxes and radio buttons are not combined with anything.
+	 *
+	 * @param {CategorizedCollection} Elements    The elements the lasso holds now
+	 */
+	AddGroup(Elements) {
+		let Current = Elements?.AddableGroup;
+
+		if(!this.LastDragDims || !Current)
+			return;
+
+		if(Elements.IsAdded(Current))
+			this.AddedGroups = this.AddedGroups.filter(added => !CategorizedCollection.SameGroup(added, Current));
+		else
+			this.AddedGroups = this.AddedGroups.concat(Current);
+		this.ChosenGroup = Current;	// Else a lasso that grows over more checkboxes than links would act upon those alone
+		pub(ElementsSelected, this.Search(this.LastDragDims));
+	}
+
+	/**
+	 * Each drag starts with the default group and none added
+	 */
+	ResetGroups() {
+		delete this.ChosenGroup;
+		this.AddedGroups = [];
 	}
 }

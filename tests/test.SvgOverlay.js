@@ -97,13 +97,17 @@ describe('Highlight', () => {
 		expect(rects()).toEqual([[10, 10, 100, 20]]);
 	});
 
-	test('highlights one link to each page', () => {
-		let again = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a' }));
-		place(again, [300, 0, 320, 40]);
+	test('highlights each link to a page, but not a picture or a number next to a link to it that shows words: a thumbnail next to its title (#613)', () => {
+		els.a.textContent = 'Title';
+		els.c.textContent = 'Other';
+		let thumb = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a', textContent: '12:34' })),
+			again = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/a', textContent: 'Title' }));
+		place(thumb, [300, 0, 320, 40]);
+		place(again, [400, 0, 420, 40]);
 
-		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, again, els.c]));
+		run('(c) => pub(ElementsSelected, c)')(new(run('CategorizedCollection'))([els.a, thumb, again, els.c]));
 
-		expect(rects()).toEqual([[10, 10, 100, 20], [0, 200, 50, 20]]);
+		expect(rects()).toEqual([[10, 10, 100, 20], [0, 200, 50, 20], [0, 400, 40, 20]]);
 	});
 
 	test('with LegacyElementTargeting, highlights every selected element, as in 3.2.1 and earlier', () => {
@@ -131,6 +135,27 @@ describe('Highlight', () => {
 		select('a', 'b', 'c');
 
 		expect(overlay.Overlay.children.length).toBe(count);
+	});
+
+	test('marks the elements of the next group in a style of their own, also after the page moved, until the drag ends (NextOn)', () => {
+		run('(c) => pub(ElementsSelected, c)')({ ActOn: [els.a], NextOn: [els.c] });
+		expect([rects(), rects('rect.NextOn')]).toEqual([[[10, 10, 100, 20]], [[0, 200, 50, 20]]]);
+		expect(container.querySelector('rect.NextOn').style.cssText).toBe(run('Prefs.HighlightStyles_NextElements'));
+
+		overlay.Reposition();
+		expect([rects(), rects('rect.NextOn')]).toEqual([[[10, 10, 100, 20]], [[0, 200, 50, 20]]]);
+
+		run('(c) => pub(ElementsSelected, c)')({ ActOn: [els.c], NextOn: [els.a] });
+		expect([rects(), rects('rect.NextOn')]).toEqual([[[0, 200, 50, 20]], [[10, 10, 100, 20]]]);
+
+		run('pub(DragCompleted, {})');
+		expect([rects(), rects('rect.NextOn')]).toEqual([[], []]);
+	});
+
+	test('an element highlighted already is not marked as the next too, eg: with LegacyElementTargeting, which highlights every kind', () => {
+		run('(c) => pub(ElementsSelected, c)')({ ActOn: [els.a, els.c], NextOn: [els.c, els.b] });
+
+		expect(rects('rect.NextOn')).toEqual([[10, 50, 50, 20], [10, 80, 50, 20]]);
 	});
 
 	test('Hide (DragCompleted) removes every highlight', () => {

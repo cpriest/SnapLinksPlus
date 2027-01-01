@@ -52,7 +52,7 @@ The background is a Firefox **event page** and a Chrome **service worker**: both
 2. A 30 ms interval (`onMouseMoveInterval`) autoscrolls and calls `SelectionRect.SetBottomRight`, which publishes `DragRectChanged`.
 3. `ElementIndexer` builds a bucketed vertical index on first change (`UpdateIndex`), then `Search(rect)` returns a `CategorizedCollection` and publishes `ElementsSelected`. `SvgOverlayMgr` highlights them.
 4. `mouseup` → `EndDrag` → publishes `DragCompleted` → **calls `ActionMgr.ActUpon` directly**, not via pub/sub. This is deliberate: browsers reject clipboard/tab/click actions outside a short-lived user-event handler.
-5. `Escape` cancels. The next context menu is suppressed after a successful drag (`StopNextContextMenu`).
+5. `Escape` cancels. The next context menu is suppressed after a successful drag (`StopNextContextMenu`). A press of `Prefs.SwitchGroupKey` (default x, any case) acts on the next of `CategorizedCollection.Groups` (links or clickable elements of one font score, all checkboxes, all radio buttons) for the rest of the drag (`ElementIndexer.SwitchGroup`, `ChosenGroup`). `Prefs.AddGroupKey` (default z) adds the current group of links or clickable elements to those acted upon (`AddGroup`, `AddedGroups`); checkboxes and radio buttons are never combined (`COMBINABLE`). `CategorizedCollection.ActTypes` lists the kinds, and `ActionMgr.ActUpon` acts on each. Both keys are kept from the page until released, also after the drag (`GroupKeysDown`, `EndKeyWait`).
 6. Linux/macOS right-drag (#400): while RMB activates, `background.js` sets Firefox's `browserSettings.contextMenuShowEvent` to `mouseup` (`UpdateContextMenuSetting`). On Linux only, when a native menu is open Firefox uses the next press to dismiss it, so `onRecoverContextMenuDrag` starts the drag from the first RMB-held `mousemove`. Frames share the menu-open state through the background (`GetContextMenuDragRecovery`, `SetContextMenuShown`). Tests: `test.ContextMenuSetting.js`, `test.ContextMenuRecovery.js`.
 
 ### Files
@@ -67,7 +67,7 @@ The background is a Firefox **event page** and a Chrome **service worker**: both
 | `CategorizedCollection.js` | Buckets elements into Links / Clickable / Checkboxes / RadioButtons; `GreatestType` picks the action. |
 | `ActionMgr.js` | Acts on the greatest category. Links go to background via `runtime.sendMessage`. |
 | `SelectionRect.js` | `Rect`/`DocRect` geometry and the lasso DOM (`DIV.SnapLinksContainer`, counter label). |
-| `SvgOverlay.js` | SVG highlight layer; styles come from `Prefs.HighlightStyles_*`. |
+| `SvgOverlay.js` | SVG highlight layer: `ActOn`, and fainter `NextOn` (the group `SwitchGroupKey` selects next); styles come from `Prefs.HighlightStyles_*`. |
 | `background.js` | Messages: `OpenUrlsInTabs` (serialized on a promise chain; `TABS_OPEN_*` placement), `CopyToClipboard`, `ReloadExtension` (dev), context-menu timing and drag-recovery state (#400), install/update notifications (fixed ids, clicks handled by a top-level listener), the all-sites permission check on install/update (MV3), storage migration at 3.1.7. |
 | `src/lib/Options.js`, `src/html/options.html` | Options page, driven by `DefaultPrefs` keys. |
 

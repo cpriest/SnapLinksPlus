@@ -274,6 +274,538 @@ describe('during the drag', () => {
 	});
 });
 
+describe('a key switches to the next group: smaller links, then other kinds (SwitchGroupKey)', () => {
+	/** a, b are titles (font score 1650), u1, u2 their authors in smaller text (1240), all in the upper band */
+	const Authors = { u1: [135, 100, 150, 160], u2: [135, 300, 150, 360] };
+
+	const keyEvent = (type, k, init = {}) => {
+		let e = new KeyboardEvent(type, { bubbles: true, cancelable: true, key: k, ...init });
+		document.body.dispatchEvent(e);
+		return e;
+	};
+	const tap   = (k) => [keyEvent('keydown', k), keyEvent('keyup', k)];
+	const label = () => container().querySelector('.SL_SelectionLabel').textContent;
+	const urls  = () => sent().map(msg => msg.tUrls);
+
+	async function setup(stores) {
+		for(let id of Object.keys(Authors)) {
+			els[id] = Object.assign(document.createElement('a'), { id, href: `http://x.test/${id}`, textContent: 'author' });
+			document.body.appendChild(els[id]);
+			place(els[id], Authors[id]);
+		}
+		stubHitTesting({ ...Layout, ...Authors }, els);
+		if(stores) {
+			cleanup();
+			cleanup = trackListeners();
+			await load(stores);
+		}
+		// Font scores come from layout, which jsdom has not
+		run('RectMapper.prototype.GetFontScore = (el) => ({ a: 1650, b: 1650, u1: 1240, u2: 1240 })[el.id] || 1000');
+	}
+
+	afterEach(() => Object.keys(Authors).forEach(id => els[id].remove()));
+
+	test('a press of x selects the smaller links, the label shows which group of how many', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+
+		tap('x');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
+
+		up(450, 200);
+		expect(urls()).toEqual([['http://x.test/u1', 'http://x.test/u2']]);
+	});
+
+	test('the label shows at once, with no key pressed, that the lasso holds more than is selected; the group it picks itself is the first', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 125);
+		expect(label()).toBe('2 Links');
+		move(450, 200);
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+		move(450, 330);
+		expect(label()).toBe('3 Checkboxes (group 1/3)');
+	});
+
+	test('the group x selects next is marked in the lasso, fainter; nothing outside the lasso is', async () => {
+		await setup();
+		let marked = (css) => Array.from(container().querySelectorAll(css)).filter(r => r.style.display !== 'none')
+			.map(r => `${r.getAttribute('y')},${r.getAttribute('x')}`).sort();
+		down(50, 50);
+		move(450, 125);
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['100,100', '100,300'], []]);
+
+		move(450, 200);
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['100,100', '100,300'], ['135,100', '135,300']]);
+
+		tap('x');
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['135,100', '135,300'], ['100,100', '100,300']]);
+
+		move(250, 125);
+		expect([marked('rect.ActOn'), marked('rect.NextOn')]).toEqual([['100,100'], []]);
+	});
+
+	test('a press after the last group goes back to the first', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		tap('x');
+		tap('x');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+
+		up(450, 200);
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('the chosen group stays while the lasso changes, the next drag starts with the largest again', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		tap('x');
+		move(460, 210);
+		up(460, 210);
+		drag([50, 50], [450, 200]);
+
+		expect(urls()).toEqual([['http://x.test/u1', 'http://x.test/u2'], ['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('other kinds are groups too: from the checkboxes (the most) to the links of each size, and back', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 330);
+		expect(label()).toBe('3 Checkboxes (group 1/3)');
+
+		tap('x');
+		expect(label()).toBe('2 of 4 Links (group 2/3)');
+		tap('x');
+		expect(label()).toBe('2 of 4 Links (group 3/3)');
+		tap('x');
+		expect(label()).toBe('3 Checkboxes (group 1/3)');
+	});
+
+	test('a press before the lasso shows does nothing', async () => {
+		await setup();
+		down(50, 50);
+		tap('x');
+		move(450, 200);
+		up(450, 200);
+
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('a press when the lasso holds one group changes nothing', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 125);
+		expect(label()).toBe('2 Links');
+
+		tap('x');
+		expect(label()).toBe('2 Links');
+	});
+
+	test('the chosen group stays when the page scrolls during the drag', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		tap('x');
+
+		document.documentElement.dispatchEvent(new Event('scroll'));
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
+	});
+
+	test('Shift+Escape, which ends a drag but keeps the lasso shown (for debugging), does not carry the group into the next drag', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		tap('x');
+		keyEvent('keydown', 'Escape', { shiftKey: true });
+		up(450, 200);
+
+		drag([50, 50], [460, 210]);
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+	});
+
+	test('it switches on the press, once: the auto-repeat, flagged or not (Firefox on Linux), and the release switch nothing', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 330);
+
+		keyEvent('keydown', 'x');
+		expect(label()).toBe('2 of 4 Links (group 2/3)');
+		keyEvent('keydown', 'x', { repeat: true });
+		keyEvent('keydown', 'x');
+		jest.advanceTimersByTime(1000);
+		keyEvent('keyup', 'x');
+		expect(label()).toBe('2 of 4 Links (group 2/3)');
+	});
+
+	test('an upper case X (Shift, Caps Lock) is the same key, also when Shift changes while it is down', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		keyEvent('keydown', 'X', { shiftKey: true });
+		keyEvent('keyup', 'x');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
+		tap('x');
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+	});
+
+	test('a sign as the key: Shift pressed while it is down changes its character, its auto-repeat and release are still kept from the page', async () => {
+		await setup({ sync: { SwitchGroupKey: '1' } });
+		down(50, 50);
+		move(450, 200);
+
+		keyEvent('keydown', '1', { code: 'Digit1' });
+		let kept = [keyEvent('keydown', '!', { code: 'Digit1' }), keyEvent('keyup', '!', { code: 'Digit1' })];
+		expect(kept.map(e => e.defaultPrevented)).toEqual([true, true]);
+
+		keyEvent('keydown', '1', { code: 'Digit1' });
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+	});
+
+	test.each([
+		['a Russian layout', 'ч', 'я'],
+		['Option on a Mac', '≈', 'Ω'],
+	])('x and z work by their place on the keyboard when they type no Latin letter: %s', async (_case, x, z) => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		expect(keyEvent('keydown', x, { code: 'KeyX' }).defaultPrevented).toBe(true);
+		expect(keyEvent('keyup', x, { code: 'KeyX' }).defaultPrevented).toBe(true);
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
+		keyEvent('keydown', z, { code: 'KeyZ' });
+		expect(label()).toBe('2 of 4 Links (group 2/2, 1 added)');
+	});
+
+	test('a Latin layout goes by the letter, not the place: on a German keyboard z types y at KeyZ', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+
+		expect(keyEvent('keydown', 'y', { code: 'KeyZ' }).defaultPrevented).toBe(false);
+		keyEvent('keydown', 'z', { code: 'KeyY' });
+		expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
+	});
+
+	test('the auto-repeat of x held since before the drag switches nothing', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 200);
+		keyEvent('keydown', 'x', { repeat: true });
+
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+	});
+
+	test('Alt held selects every size at once and x then switches between the kinds', async () => {
+		await setup();
+		down(50, 50);
+		move(450, 330);
+		keyEvent('keydown', 'Alt', { altKey: true });
+		move(460, 330, { altKey: true });
+		expect(label()).toBe('4 Links (group 1/2)');
+
+		tap('x');
+		expect(label()).toBe('3 Checkboxes (group 2/2)');
+		tap('x');
+		expect(label()).toBe('4 Links (group 1/2)');
+
+		up(460, 330, { altKey: true });
+		expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b', 'http://x.test/u1', 'http://x.test/u2']]);
+	});
+
+	test('Alt alone switches nothing, and is kept from the browser during the drag only, so Firefox does not show its menu bar', async () => {
+		await setup();
+		expect(tap('Alt').map(e => e.defaultPrevented)).toEqual([false, false]);
+		down(50, 50);
+		move(450, 200);
+
+		expect(tap('Alt').map(e => e.defaultPrevented)).toEqual([true, true]);
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+
+		up(450, 200);
+		expect(tap('Alt').map(e => e.defaultPrevented)).toEqual([false, false]);
+	});
+
+	test('SwitchGroupKey sets the key: with q, x goes to the page and q switches', async () => {
+		await setup({ sync: { SwitchGroupKey: 'q' } });
+		down(50, 50);
+		move(450, 200);
+
+		expect(tap('x')[0].defaultPrevented).toBe(false);
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+		tap('q');
+		expect(label()).toBe('2 of 4 Links (group 2/2)');
+	});
+
+	test('an empty SwitchGroupKey turns switching off and leaves x to the page', async () => {
+		await setup({ sync: { SwitchGroupKey: '' } });
+		down(50, 50);
+		move(450, 200);
+
+		expect(tap('x').map(e => e.defaultPrevented)).toEqual([false, false]);
+		expect(label()).toBe('2 of 4 Links (group 1/2)');
+	});
+
+	describe('a second key adds the group of links or buttons (AddGroupKey)', () => {
+		const checked = () => ['cb1', 'cb2', 'cb3'].map(id => els[id].checked);
+
+		test('z adds the titles, x moves to the authors: both are opened, in page order', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+
+			tap('z');
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
+			tap('x');
+			expect(label()).toBe('4 Links (group 2/2, 1 added)');
+
+			up(450, 200);
+			expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b', 'http://x.test/u1', 'http://x.test/u2']]);
+		});
+
+		test('checkboxes are not added: z does nothing on them', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 330);
+			expect(label()).toBe('3 Checkboxes (group 1/3)');
+
+			expect(tap('z')[0].defaultPrevented).toBe(true);
+			tap('x');
+			expect(label()).toBe('2 of 4 Links (group 2/3)');
+
+			up(450, 330);
+			expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+			expect(checked()).toEqual([false, false, false]);
+		});
+
+		test('checkboxes are not acted on together with added links, which are back on the next link group', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 330);
+			tap('x');
+			tap('z');
+			tap('x');
+			expect(label()).toBe('4 Links (group 3/3, 1 added)');
+			tap('x');
+			expect(label()).toBe('3 Checkboxes (group 1/3)');
+			tap('x');
+			expect(label()).toBe('2 of 4 Links (group 2/3, 1 added)');
+			tap('x');
+			tap('x');
+
+			up(450, 330);
+			expect(urls()).toEqual([]);
+			expect(checked()).toEqual([true, true, true]);
+		});
+
+		test('links added stay acted on when the lasso grows over more checkboxes than links', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			tap('z');
+			move(450, 330);
+			expect(label()).toBe('2 of 4 Links (group 2/3, 1 added)');
+
+			up(450, 330);
+			expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b']]);
+			expect(checked()).toEqual([false, false, false]);
+		});
+
+		test('it adds on the press, once: the auto-repeat, flagged or not, does not take the group out again', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+
+			keyEvent('keydown', 'Z', { shiftKey: true });
+			keyEvent('keydown', 'Z', { shiftKey: true, repeat: true });
+			keyEvent('keydown', 'z');
+			jest.advanceTimersByTime(1000);
+			keyEvent('keyup', 'z');
+
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
+		});
+
+		test('x and z both held at the release: each is kept from the page until it is released', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'z');
+			keyEvent('keydown', 'x');
+			up(450, 200);
+
+			expect(keyEvent('keyup', 'z').defaultPrevented).toBe(true);
+			expect(keyEvent('keydown', 'x').defaultPrevented).toBe(true);
+			expect(keyEvent('keyup', 'x').defaultPrevented).toBe(true);
+			expect(tap('x').map(e => e.defaultPrevented)).toEqual([false, false]);
+		});
+
+		test('the page losing the focus during the drag: the next press counts, its release may have gone elsewhere', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'x');
+			window.dispatchEvent(new Event('blur'));
+			tap('x');
+
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
+		});
+
+		test('a second tap takes the group out again', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+
+			tap('z');
+			tap('z');
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
+			tap('x');
+			expect(label()).toBe('2 of 4 Links (group 2/2)');
+
+			up(450, 200);
+			expect(urls()).toEqual([['http://x.test/u1', 'http://x.test/u2']]);
+		});
+
+		test('z and its release are kept from the page during the drag: no typing, no page shortcut', async () => {
+			await setup();
+			let page = jest.fn();
+			document.body.addEventListener('keydown', page);
+			down(50, 50);
+			move(450, 200);
+
+			let [press, release] = tap('z');
+
+			expect([press.defaultPrevented, release.defaultPrevented]).toEqual([true, true]);
+			expect(page).not.toHaveBeenCalled();
+
+			up(450, 200);
+			expect(tap('z')[0].defaultPrevented).toBe(false);
+			expect(page).toHaveBeenCalledTimes(1);
+			document.body.removeEventListener('keydown', page);
+		});
+
+		test('the next drag starts with no added groups', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			tap('z');
+			tap('x');
+			up(450, 200);
+
+			drag([50, 50], [450, 200]);
+			expect(urls()[1]).toEqual(['http://x.test/a', 'http://x.test/b']);
+		});
+
+		test('z still held at the release: its auto-repeat and release are kept from the page, then the page gets z again', async () => {
+			await setup();
+			let page = jest.fn();
+			document.body.addEventListener('keydown', page);
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'z');
+			up(450, 200);
+
+			let repeat  = keyEvent('keydown', 'z', { repeat: true }),
+				release = keyEvent('keyup', 'z'),
+				other   = keyEvent('keydown', 'c');
+
+			expect([repeat.defaultPrevented, release.defaultPrevented, other.defaultPrevented]).toEqual([true, true, false]);
+			expect(tap('z')[0].defaultPrevented).toBe(false);
+			expect(page.mock.calls.map(([e]) => e.key)).toEqual(['c', 'z']);
+			document.body.removeEventListener('keydown', page);
+		});
+
+		test('another key released after the drag does not end the wait for z: its auto-repeat and release are still kept from the page', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'z');
+			up(450, 200);
+
+			expect(keyEvent('keyup', 'Shift').defaultPrevented).toBe(false);
+			expect(keyEvent('keydown', 'z', { repeat: true }).defaultPrevented).toBe(true);
+			expect(keyEvent('keyup', 'z').defaultPrevented).toBe(true);
+		});
+
+		test('a release of z that never reaches the page after the drag (eg: links opened in a new tab took the focus): the page losing the focus ends the wait', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'z');
+			up(450, 200);
+
+			window.dispatchEvent(new Event('blur'));
+			expect(tap('z').map(e => e.defaultPrevented)).toEqual([false, false]);
+		});
+
+		test('z still held when the next drag starts: kept from the page in that drag and after it, its release adds nothing', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'z');
+			up(450, 200);
+
+			down(50, 50);
+			move(450, 200);
+			expect(keyEvent('keydown', 'z', { repeat: true }).defaultPrevented).toBe(true);
+			up(450, 200);
+			expect(keyEvent('keydown', 'z', { repeat: true }).defaultPrevented).toBe(true);
+			expect(keyEvent('keyup', 'z').defaultPrevented).toBe(true);
+			expect(urls()).toEqual([['http://x.test/a', 'http://x.test/b'], ['http://x.test/a', 'http://x.test/b']]);
+		});
+
+		test('z released during the next drag adds nothing, a new tap there does', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'z');
+			up(450, 200);
+
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keyup', 'z');
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
+			tap('z');
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
+		});
+
+		test('Escape after the drag, while z is still held, is left to the page', async () => {
+			await setup();
+			down(50, 50);
+			move(450, 200);
+			keyEvent('keydown', 'z');
+			up(450, 200);
+
+			expect(keyEvent('keydown', 'Escape').defaultPrevented).toBe(false);
+			expect(sent()).toHaveLength(1);
+		});
+
+		test('AddGroupKey sets the key: with q, z goes to the page and q adds', async () => {
+			await setup({ sync: { AddGroupKey: 'q' } });
+			down(50, 50);
+			move(450, 200);
+
+			expect(tap('z')[0].defaultPrevented).toBe(false);
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
+			tap('q');
+			expect(label()).toBe('2 of 4 Links (group 1/2, 1 added)');
+		});
+
+		test('an empty AddGroupKey turns adding off and leaves z to the page', async () => {
+			await setup({ sync: { AddGroupKey: '' } });
+			down(50, 50);
+			move(450, 200);
+
+			expect(tap('z')[0].defaultPrevented).toBe(false);
+			expect(label()).toBe('2 of 4 Links (group 1/2)');
+		});
+	});
+});
+
 describe('finishing the drag', () => {
 	test('removes the lasso and its style from the page', () => {
 		drag([50, 50], [450, 200]);

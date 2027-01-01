@@ -127,12 +127,12 @@ describe('link counter', () => {
 	test.each([
 		['only checkboxes', '<input id="c1" type="checkbox"><input id="c2" type="checkbox"><input id="c3" type="checkbox">', '3 Checkboxes'],
 		['only radio buttons', '<input id="r1" type="radio"><input id="r2" type="radio">', '2 Radio Buttons'],
-		['more checkboxes than links', '<a id="a" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '2 Checkboxes'],
-		['more links than checkboxes', '<a id="a" href="/a"></a><a id="b" href="/b"></a><input id="c1" type="checkbox">', '2 Links'],
+		['more checkboxes than links', '<a id="a" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '2 Checkboxes (group 1/2)'],
+		['more links than checkboxes', '<a id="a" href="/a"></a><a id="b" href="/b"></a><input id="c1" type="checkbox">', '2 Links (group 1/2)'],
 		['only buttons', '<button id="b1">Save</button><button id="b2">Share</button>', '2 Clickable'],
-		['more buttons than checkboxes (#282)', '<button id="b1">Save</button><button id="b2">Share</button><input id="c1" type="checkbox">', '1 Checkboxes'],
-		['more buttons than links (#282)', '<button id="b1">Save</button><button id="b2">Share</button><a id="a" href="/a"></a>', '1 Links'],
-		['links to one page outnumbering checkboxes', '<a id="a" href="/a"></a><a id="b" href="/a"></a><a id="c" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '1 Links'],
+		['more buttons than checkboxes (#282)', '<button id="b1">Save</button><button id="b2">Share</button><input id="c1" type="checkbox">', '1 Checkboxes (group 1/2)'],
+		['more buttons than links (#282)', '<button id="b1">Save</button><button id="b2">Share</button><a id="a" href="/a"></a>', '1 Links (group 1/2)'],
+		['links to one page outnumbering checkboxes', '<a id="a" href="/a"></a><a id="b" href="/a"></a><a id="c" href="/a"></a><input id="c1" type="checkbox"><input id="c2" type="checkbox">', '1 Links (group 1/2)'],
 	])('counts the greatest category, which the action acts upon (#416): %s', (_label, html, expected) => {
 		selectMarkup(html);
 
@@ -166,6 +166,48 @@ describe('link counter', () => {
 		select('http://a/');
 
 		expect(label().style).toMatchObject(expected);
+	});
+
+	test('lists each kind acted upon and how many groups were added (AddGroupKey)', () => {
+		run('(c) => pub(ElementsSelected, c)')({
+			ActTypes:      ['Links', 'Clickable'],
+			Links:         [{ href: 'http://a/' }],
+			FilteredLinks: [{ href: 'http://a/' }, { href: 'http://b/' }],
+			Counts:        new Map([['Clickable', 3]]),
+			AddedCount:    1,
+			Groups:        [{ Key: 'Links 1650' }, { Key: 'Links 1240' }, { Key: 'Clickable 1440' }],
+			GroupKey:      'Clickable 1440',
+		});
+		expect(label().textContent).toBe('1 of 2 Links + 3 Clickable (group 3/3, 1 added)');
+	});
+
+	test.each([
+		['the left edge', 100, 0, 200, 300, { right: '2px', left: '', bottom: '2px', top: '' }],
+		['the top edge', 0, 100, 200, 300, { right: '2px', left: '', bottom: '2px', top: '' }],
+		['the left edge, dragging up', 200, 1, 100, 300, { right: '2px', left: '', bottom: '', top: '2px' }],
+	])('stays at the cursor in a drag that starts at %s, where the rect is clipped a little', (_edge, top, left, bottom, right, expected) => {
+		run('Prefs = { ...Prefs, SelectionLabel_CursorMargin: 2, ShowNumberOfLinks: true }');
+		selection.SetOrigin(top, left).SetBottomRight(bottom, right);
+		select('http://a/');
+
+		expect(label().style).toMatchObject(expected);
+	});
+
+	test.each([
+		['left', { left: -40.5, right: 200, top: 50, bottom: 70 }, 'translate(41px, 0px)'],
+		['right', { left: 900, right: 1100, top: 50, bottom: 70 }, 'translate(-76px, 0px)'],
+		['top', { left: 50, right: 200, top: -12, bottom: 10 }, 'translate(0px, 12px)'],
+		['bottom', { left: 50, right: 200, top: 760, bottom: 782 }, 'translate(0px, -14px)'],
+	])('a label that runs out of the window at the %s stays at the cursor, moved in only as far as it needs to', (_edge, box, expected) => {
+		run('Prefs = { ...Prefs, SelectionLabel_CursorMargin: 2, ShowNumberOfLinks: true }');
+		selection.SetOrigin(100, 100).SetBottomRight(200, 200);
+		label().getBoundingClientRect = () => box;
+		select('http://a/');
+		expect(label().style).toMatchObject({ right: '2px', left: '', bottom: '2px', top: '', transform: expected });
+
+		label().getBoundingClientRect = () => ({ left: 50, right: 200, top: 50, bottom: 70 });
+		select('http://a/');
+		expect(label().style.transform).toBe('');
 	});
 
 	test('is hidden when ShowNumberOfLinks is off', () => {

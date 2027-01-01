@@ -241,3 +241,26 @@ describe('ClickElements', () => {
 		expect(elem.click).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('ActUpon several kinds (groups added during the drag, AddGroupKey)', () => {
+	test('acts on each kind in ActTypes: the links open, the buttons are clicked', () => {
+		let button = { click: jest.fn() };
+
+		actions.ActUpon(collection(run('CT_CLICKABLE'), {
+			ActTypes:  [run('CT_LINKS'), run('CT_CLICKABLE')],
+			Links:     links('http://a/', 'http://b/'),
+			Clickable: [button],
+		}), { ctrlKey: false });
+
+		expect(browser.runtime.sendMessage.mock.calls.map(([msg]) => msg.tUrls)).toEqual([['http://a/', 'http://b/']]);
+		expect(button.click).toHaveBeenCalledTimes(1);
+	});
+
+	test('a kind not in ActTypes is left alone, although the collection holds it', () => {
+		let boxes = [checkbox(false)];
+
+		actions.ActUpon(collection(run('CT_LINKS'), { ActTypes: [run('CT_LINKS')], Links: links('http://a/'), Checkboxes: boxes }), { ctrlKey: false });
+
+		expect(boxes[0].click).not.toHaveBeenCalled();
+	});
+});
