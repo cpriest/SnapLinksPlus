@@ -20,7 +20,7 @@ const links = (...hrefs) => hrefs.map(href => ({ href }));
 /** A stand-in for a CategorizedCollection, ActUpon only reads GreatestType and the matching list */
 const collection = (GreatestType, props) => ({ GreatestType, ...props });
 
-const checkbox = (checked) => ({ checked, click: jest.fn() });
+const checkbox = (checked) => ({ tagName: 'INPUT', checked, click: jest.fn() });
 
 beforeEach(async () => {
 	({ run, browser } = loadScripts(Scripts, undefined, { URL, URLSearchParams }));
@@ -199,6 +199,33 @@ describe('ToggleCheckboxes', () => {
 		actions.ToggleCheckboxes(boxes);
 
 		expect(boxes.every(cb => cb.click.mock.calls.length === 1)).toBe(true);
+	});
+
+	describe('ARIA checkboxes, which have no checked property that a content script sees', () => {
+		// One that has no input inside it nor in its label, see test.AriaCheckboxes.js for those that do
+		const aria   = (state) => ({
+			getAttribute:     (name) => (name === 'aria-checked' ? state : null),
+			closest:          () => null,
+			querySelectorAll: () => [],
+			click:            jest.fn(),
+		});
+		const clicks = (boxes) => {
+			actions.ToggleCheckboxes(boxes);
+			return boxes.map(cb => cb.click.mock.calls.length);
+		};
+
+		test('are checked together with native ones', () => {
+			expect(clicks([checkbox(false), aria('false'), checkbox(true), aria('true')])).toEqual([1, 1, 0, 0]);
+		});
+
+		test('follow the majority, as native ones do', () => {
+			expect(clicks([aria('true'), aria('false'), aria('false')])).toEqual([0, 1, 1]);
+			expect(clicks([aria('true'), aria('true'), aria('false')])).toEqual([1, 1, 0]);
+		});
+
+		test('count as unchecked when mixed or without a state', () => {
+			expect(clicks([aria('mixed'), aria(null), aria('true')])).toEqual([1, 1, 0]);
+		});
 	});
 
 	test('is reached through ActUpon for CT_CHECKBOXES', () => {

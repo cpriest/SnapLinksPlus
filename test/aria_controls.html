@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Checkboxes and links that a page builds itself (role="checkbox", role="link")</title>
+	<style>
+		body { font: 16px sans-serif; margin: 20px; max-width: 900px; }
+		h2 { font-size: 18px; margin: 24px 0 6px; }
+		p.how { margin: 0 0 10px; color: #444; font-size: 14px; }
+		[role="checkbox"], label { display: block; width: 300px; margin: 6px 0; }
+		[role="checkbox"]::before { content: '\2610\00a0'; }
+		[role="checkbox"][aria-checked="true"]::before { content: '\2611\00a0'; }
+	</style>
+</head>
+<body>
+<p>A selection checks all checkboxes in it, or unchecks all when more than half of them are checked. A link without an address is clicked.</p>
+
+<h2>1. Both kinds</h2>
+<p class="how">Expected: all 4 are checked after the first selection, all unchecked after the second.</p>
+<div id="both">
+	<label><input type="checkbox"> Normal 1</label>
+	<div role="checkbox" aria-checked="false">Built 1</div>
+	<label><input type="checkbox"> Normal 2</label>
+	<div role="checkbox" aria-checked="false">Built 2</div>
+</div>
+
+<h2>2. Two of three checked</h2>
+<p class="how">Expected: all 3 are unchecked after the first selection, all checked after the second.</p>
+<div id="majority">
+	<div role="checkbox" aria-checked="true">Built 1</div>
+	<div role="checkbox" aria-checked="true">Built 2</div>
+	<div role="checkbox" aria-checked="false">Built 3</div>
+</div>
+
+<h2>3. With an input inside</h2>
+<p class="how">Expected: both are checked after the first selection, unchecked after the second. The input shows the same state.</p>
+<div id="inside">
+	<div role="checkbox" aria-checked="false"><input type="checkbox" tabindex="-1"> Built 1</div>
+	<div role="checkbox" aria-checked="false"><input type="checkbox" tabindex="-1"> Built 2</div>
+</div>
+
+<h2>4. In the same label as an input</h2>
+<p class="how">Expected: as in 3.</p>
+<div id="label">
+	<label><input type="checkbox"><span role="checkbox" aria-checked="false">Built 1</span></label>
+	<label><input type="checkbox"><span role="checkbox" aria-checked="false">Built 2</span></label>
+</div>
+
+<h2>5. Links without an address</h2>
+<p class="how">Expected: 2 Clickable, each clicked once. No tab opens.</p>
+<div id="links">
+	<p><span role="link">Built link 1</span> <span>clicked 0 times</span></p>
+	<p><span role="link">Built link 2</span> <span>clicked 0 times</span></p>
+</div>
+
+<h2>6. Next to a normal link</h2>
+<p class="how">Expected: 1 Link, which opens. Nothing is clicked.</p>
+<div id="mixed">
+	<p><span role="link">Built link 3</span> <span>clicked 0 times</span></p>
+	<p><a href="https://example.com/normal">Normal link</a></p>
+</div>
+
+<script>
+	for(let elem of document.querySelectorAll('[role="link"]')) {
+		let clicks = 0;
+
+		elem.addEventListener('click', () => { elem.nextElementSibling.textContent = `clicked ${++clicks} times`; });
+	}
+	for(let elem of document.querySelectorAll('[role="checkbox"]')) {
+		elem.addEventListener('click', (e) => {
+			let input   = elem.querySelector('input'),
+				checked = e.target === input ? input.checked : elem.getAttribute('aria-checked') !== 'true';
+
+			elem.setAttribute('aria-checked', checked);
+			if(input)
+				input.checked = checked;
+		});
+	}
+</script>
+</body>
+</html>

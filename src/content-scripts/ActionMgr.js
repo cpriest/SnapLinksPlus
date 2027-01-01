@@ -163,13 +163,22 @@ class ActionMgr {
 		if(Prefs.DevMode && Prefs.Dev_Skip_AllActions)
 			return console.log('Skipped Checkboxes: %o', Checkboxes);
 
-		// Determine majority checked/unchecked, prefers checking if counts are e
-		let CheckedCount   = Checkboxes.reduce((acc, elem) => acc + elem.checked, 0),
+		// An ARIA checkbox and the input inside it, or in the same label, are one checkbox: clicking both would toggle it twice
+		let Inputs    = new Set(Checkboxes
+				.filter(elem => elem.tagName != 'INPUT')
+				.flatMap(elem => [elem.closest('LABEL')?.control, ...elem.querySelectorAll('INPUT')])),
+			// An ARIA checkbox has no checked property, or only one of the page's own that a content script does not see
+			IsChecked = (elem) => elem.checked ?? elem.getAttribute('aria-checked') === 'true';
+
+		Checkboxes = Checkboxes.filter(elem => elem.tagName != 'INPUT' || !Inputs.has(elem));
+
+		// Determine majority checked/unchecked, prefers checking if counts are even
+		let CheckedCount   = Checkboxes.filter(IsChecked).length,
 			UncheckedCount = Checkboxes.length - CheckedCount,
 			CheckElements  = UncheckedCount >= CheckedCount;
 
 		Checkboxes
-			.filter(elem => elem.checked != CheckElements)
+			.filter(elem => IsChecked(elem) != CheckElements)
 			.forEach(elem => elem.click());
 	}
 

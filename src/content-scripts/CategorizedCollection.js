@@ -422,10 +422,8 @@ class CategorizedCollection {
 				this.Checkboxes.push(elem);
 				return true;
 			case 'button':
+			case 'link':	// It has no URL to open
 				this.Clickable.push(elem);
-				return true;
-			case 'link':
-				this.Links.push(elem);
 				return true;
 			case 'radio':
 				this.RadioButtons.push(elem);
