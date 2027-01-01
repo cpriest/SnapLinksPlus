@@ -20,6 +20,8 @@ git tag v3.1.17
 git push origin v3.1.17
 ```
 
+A version that asks for a new permission needs its justification in the Chrome and Edge dashboards too, see [ChromeWebStore.md](ChromeWebStore.md). The workflow cannot fill it in.
+
 Then watch **Actions > Release**. To run a release again for an existing tag (eg: after fixing store credentials), use **Run workflow** and choose the tag (not a branch) under **Use workflow from**. The `release` environment only lets a run started from a `v*` tag read its secrets, so a run started from `master` stops at once.
 
 `gulp publish` (signing from your machine with `insecure/Firefox/api-key.json`) still works. Use one or the other for a version, not both: AMO refuses a version it already has.
@@ -70,15 +72,33 @@ A refresh token of an OAuth app whose status is *Testing* expires after 7 days, 
 
 ### 5. Microsoft Edge Add-ons
 
-Like the Chrome Web Store, the API updates an existing product only: submit the first version in [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), with the answers in [ChromeWebStore.md](ChromeWebStore.md).
+Snap Links is [in the store](https://microsoftedge.microsoft.com/addons/detail/snap-links/inhjdnhkeabjdjpibdgpjegnmgdamgho), and 3.3.0 was published by the workflow. The steps below are for setting it up again, eg: under another account. Like the Chrome Web Store, the API updates an existing product only: submit the first version in [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview), with the answers in [ChromeWebStore.md](ChromeWebStore.md).
 
 1. In Partner Center, **Microsoft Edge > Publish API**, choose **Enable** (the v1.1 API, with API keys).
 2. Environment secrets:
    - `EDGE_CLIENT_ID`: the **Client ID** shown there
-   - `EDGE_API_KEY`: a new **API key**. It expires after 72 days; make a new one before then.
+   - `EDGE_API_KEY`: a new **API key**. It expires after 72 days, see below.
 3. Repository variables:
    - `EDGE_PRODUCT_ID`: the product's id from its overview page (the GUID in the address bar; not the Store ID)
    - `PUBLISH_TO_EDGE` = `true`
+
+#### Renewing the Edge API key
+
+An expired key only matters at a release: the Edge job then fails with a message that says so, and the other stores are not affected. So there is no need to renew it on a schedule:
+
+1. Partner Center, **Microsoft Edge > Publish API**: create a new API key. Check that the Client ID shown there is still the one in `EDGE_CLIENT_ID`.
+2. `gh secret set EDGE_API_KEY --env release` (it prompts for the value).
+3. On the release's run page: **Re-run failed jobs**.
+
+#### When the Edge job fails
+
+| Message | What to do |
+|---|---|
+| refused the API key (HTTP 401) | Renew the key, see above |
+| does not know this product (HTTP 404) | Check `EDGE_PRODUCT_ID` |
+| `InProgressSubmission` | An earlier version is still in review. Re-run the job once it is through, or cancel that submission in Partner Center |
+| `SubmissionValidationError`, `ModuleStateUnPublishable` | The message lists what the store found. The package is uploaded already: fix the rest in Partner Center, eg: a field of the listing, and choose **Publish** there |
+| `NoModulesUpdated` | The store already has this package, nothing to do |
 
 ## Trying it first
 

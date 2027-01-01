@@ -109,6 +109,14 @@ describe.each(Targets)('build/%s', (target) => {
 	});
 });
 
+// A new permission may also change what docs/Privacy.md has to say: update that page and its date as well
+test.each(Targets)('build/%s: docs/ChromeWebStore.md explains every permission of the manifest', (target) => {
+	let { permissions, optional_permissions } = readManifest(target),
+		doc = read('docs/ChromeWebStore.md').toString();
+
+	expect([...permissions, ...optional_permissions].filter(permission => !doc.includes(`\n| \`${permission}\``))).toEqual([]);
+});
+
 test('Firefox manifest declares the gecko id and data collection policy', () => {
 	let gecko = readManifest('ff').browser_specific_settings.gecko;
 

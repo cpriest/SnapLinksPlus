@@ -267,14 +267,24 @@ jobs:
           EDGE_SUBMISSIONS_URL="https://api.addons.microsoftedge.microsoft.com/v1/products/$EDGE_PRODUCT_ID/submissions"
           EDGE_AUTH_HEADERS=(-H "Authorization: ApiKey $EDGE_API_KEY" -H "X-ClientID: $EDGE_CLIENT_ID")
 
-          # The operation id from the Location header of a 202 response (the docs show a bare id; a path is cut to its end)
-          operation_id_from_headers() { sed -n 's/^[Ll]ocation: *//p' | tr -d '\r' | sed 's|.*/||'; }
+          # Starts an operation and prints its id, from the Location header (the docs show a bare id; a path is cut to its end).
+          # Its output is captured, so errors go to stderr, where the runner finds them too
+          start_operation() {
+            local HTTP_STATUS
+            HTTP_STATUS=$(curl -sS -D response-headers.txt -o response-body.txt -w '%{http_code}' "${EDGE_AUTH_HEADERS[@]}" -X POST "$@")
+            case "$HTTP_STATUS" in
+              202) sed -n 's/^[Ll]ocation: *//p' response-headers.txt | tr -d '\r' | sed 's|.*/||' ;;
+              401) echo "::error::Edge Add-ons refused the API key (HTTP 401). It has probably expired: see 'Renewing the Edge API key' in docs/Releasing.md, then re-run this job." >&2; return 1 ;;
+              404) echo "::error::Edge Add-ons does not know this product (HTTP 404). Check the variable EDGE_PRODUCT_ID, and that the credentials are of the account that owns it." >&2; return 1 ;;
+              *)   echo "::error::Edge Add-ons answered HTTP $HTTP_STATUS: $(tr -d '\r\n' < response-body.txt | head -c 500)" >&2; return 1 ;;
+            esac
+          }
 
           # Polls an operation until it succeeds, fails or times out
           wait_for_operation() {
             local OPERATION_URL=$1 OPERATION_RESPONSE
             for _ in $(seq 1 30); do
-              OPERATION_RESPONSE=$(curl -sS "${EDGE_AUTH_HEADERS[@]}" "$OPERATION_URL")
+              OPERATION_RESPONSE=$(curl -sS "${EDGE_AUTH_HEADERS[@]}" "$OPERATION_URL") || true   # A lost connection: ask again
               case "$(jq -r '.status // empty' <<< "$OPERATION_RESPONSE")" in
                 Succeeded) return 0 ;;
                 Failed)    echo "::error::$OPERATION_RESPONSE"; return 1 ;;
@@ -285,10 +295,8 @@ jobs:
             return 1
           }
 
-          EDGE_UPLOAD_OPERATION_ID=$(curl -sSf -D - -o /dev/null "${EDGE_AUTH_HEADERS[@]}" -H "Content-Type: application/zip" -X POST \
-            -T release-zips/chrome/*.zip "$EDGE_SUBMISSIONS_URL/draft/package" | operation_id_from_headers)
+          EDGE_UPLOAD_OPERATION_ID=$(start_operation -H "Content-Type: application/zip" -T release-zips/chrome/*.zip "$EDGE_SUBMISSIONS_URL/draft/package")
           wait_for_operation "$EDGE_SUBMISSIONS_URL/draft/package/operations/$EDGE_UPLOAD_OPERATION_ID"
 
-          EDGE_PUBLISH_OPERATION_ID=$(curl -sSf -D - -o /dev/null "${EDGE_AUTH_HEADERS[@]}" -X POST -d "{ \"notes\": \"Snap Links $RELEASE_TAG\" }" \
-            "$EDGE_SUBMISSIONS_URL" | operation_id_from_headers)
+          EDGE_PUBLISH_OPERATION_ID=$(start_operation -d "{ \"notes\": \"Snap Links $RELEASE_TAG\" }" "$EDGE_SUBMISSIONS_URL")
           wait_for_operation "$EDGE_SUBMISSIONS_URL/operations/$EDGE_PUBLISH_OPERATION_ID"

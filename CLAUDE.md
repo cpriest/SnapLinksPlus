@@ -99,6 +99,15 @@ Add a setting by putting a default in `DefaultPrefs` (`globals.js`), then a cont
 - `test.failing` marks a known bug. Remove `.failing` when you fix it.
 - For a bug fix, write the failing test first; for layout-dependent code add a fixture page to `test/`.
 
+## Privacy policy
+
+`docs/Privacy.md` is a public statement that the stores hold the owner to, so it must stay true. **Review it with every change**: does the change read, store, send or share data that the page does not cover, or use it differently (also under a permission the extension already has)? If so, in the same PR:
+
+- Update `docs/Privacy.md` and its "up to date as of" date. Keep the claims few and true.
+- Update the permission table, **Data usage** and description in `docs/ChromeWebStore.md`, and remind the owner to enter the new answers in the Chrome and Edge dashboards before the release.
+
+`test.Build.js` only checks that each manifest permission is listed in `docs/ChromeWebStore.md`. It cannot tell that the policy is out of date.
+
 ## Gotchas
 
 - MV3 applies the extension's content security policy to content scripts too: no `eval`/`new Function` anywhere (`test.Build.js` checks the build). Firefox treats MV3 host access (the content scripts' `<all_urls>`) as revocable by the user (an MV2 → MV3 update keeps it, see `CONTEXT-GRAPH.md`): `ALL_SITES_PERMISSION`, the options page note and `CheckSitesPermission()` handle a withdrawn one.
