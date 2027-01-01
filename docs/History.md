@@ -5,6 +5,7 @@ Unreleased
 * Fixed: on a page with a checkbox or radio button whose id contains a quote, eg: a 13" filter in a shop, a selection picked up nothing
 * Fixed (Chrome, Edge): a link whose center was right at the edge of the window could keep the selection from updating
 * Fixed: disabled checkboxes and radio buttons are left out of the selection. In a task list on GitHub they could outnumber the links, and then nothing happened
+* Fixed: when the release of the mouse button never reached Snap Links, eg: because the page stopped it, the next selection left its rectangle on the page
 
 v3.4.0 / 2027-01-01
 ===================
