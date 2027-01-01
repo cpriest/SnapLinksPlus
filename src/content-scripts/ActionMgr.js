@@ -49,7 +49,7 @@ class ActionMgr {
 		let best = new Map();
 
 		for(let elem of Elements) {
-			let shown = (elem.innerText ?? elem.textContent ?? '').trim().length;
+			let shown = ElementText(elem).trim().length;
 
 			if(!best.has(elem.href) || shown > best.get(elem.href).shown)
 				best.set(elem.href, { elem, shown });
@@ -65,7 +65,7 @@ class ActionMgr {
 	 * @returns {string}    The text with whitespace collapsed, '' if the link has none
 	 */
 	LinkTitle(elem) {
-		let text = (elem.innerText ?? elem.textContent ?? '')
+		let text = ElementText(elem)
 			.replace(/\s+/g, ' ')
 			.trim();
 

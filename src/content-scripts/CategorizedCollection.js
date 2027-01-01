@@ -372,7 +372,7 @@ class CategorizedCollection {
 	}
 
 	/**
-	 * The text an element shows (innerText, or textContent for SVG), cached for this collection
+	 * The text an element shows (see ElementText()), cached for this collection
 	 *
 	 * @param {Element} elem	The element
 	 *
@@ -380,7 +380,7 @@ class CategorizedCollection {
 	 */
 	ShownText(elem) {
 		if(!this.TextCache.has(elem))
-			this.TextCache.set(elem, (elem.innerText ?? elem.textContent).trim());
+			this.TextCache.set(elem, ElementText(elem).trim());
 		return this.TextCache.get(elem);
 	}
 
