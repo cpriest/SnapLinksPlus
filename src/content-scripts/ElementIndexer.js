@@ -169,6 +169,9 @@ class RectMapper {
 	}
 }
 
+// Buttons to click, not links or checkboxes made from or styled as one.  One with pointer-events: none is usually disabled (#640)
+const ButtonSelector = 'button:not([role=checkbox], [role=radio]), input[type=button], input[type=submit], input[type=reset], [role=button]:not(a[href])';
+
 /**
  * A closed menu is often still laid out, only hidden with visibility: hidden or opacity: 0 next to pointer-events: none.
  * The own opacity of a checkbox or radio does not count, a styled one is often a transparent input over a drawn box.
@@ -396,7 +399,7 @@ class ElementIndexer {
 							let elPoint = document.elementFromPoint(left, top);
 
 							if(elPoint != elem && !elem.contains(elPoint) && elPoint.tagName !== 'LABEL' &&
-							!(elPoint.contains(elem) && getComputedStyle(elem).pointerEvents === 'none' && IsShown(elem)) &&
+							!(elPoint.contains(elem) && getComputedStyle(elem).pointerEvents === 'none' && !elem.matches(ButtonSelector) && IsShown(elem)) &&
 							!Array.from(elem.labels || []).some(label => label.contains(elPoint))) {
 								elemNotes.Obscured = true;
 								this.BoundaryIndex[j].delete(elem);

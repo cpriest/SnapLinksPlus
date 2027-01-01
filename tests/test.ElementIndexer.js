@@ -303,6 +303,23 @@ describe('ElementIndexer', () => {
 			expect(ids(search(400, 0, 460, 60))).toEqual(expected);
 		});
 
+		test.each([
+			['<button id="el">Save</button>', []],
+			['<input id="el" type="button">', []],
+			['<input id="el" type="submit">', []],
+			['<input id="el" type="reset">', []],
+			['<div id="el" role="button">Save</div>', []],
+			['<a id="el" href="/1">Save</a>', ['el']],
+			['<a id="el" href="/1" role="button">Save</a>', ['el']],
+			['<button id="el" role="checkbox">Save</button>', ['el']],
+		])('a visible %s with pointer-events: none selects %j', (html, expected) => {
+			let { el } = setup(`<div id="wrap">${html}</div>`, { el: [410, 10, 440, 40], wrap: [405, 5, 445, 50] }, { obscuredBy: { el: 'wrap' } });
+			el.style.pointerEvents = 'none';
+			indexer.UpdateIndex();
+
+			expect(ids(search(400, 0, 460, 60))).toEqual(expected);
+		});
+
 		test('a pointer-events: none element covered by an unrelated element is still excluded', () => {
 			setup('<input id="cb" type="checkbox" style="pointer-events: none"><div id="cover"></div>',
 				{ cover: [405, 5, 445, 50], cb: [410, 10, 440, 40] });

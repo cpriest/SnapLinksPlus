@@ -19,6 +19,7 @@ Unreleased
 * Fixed: in a pop-up that locks the scrolled page behind it, eg: "All Albums" on genius.com, links were selected but the selection rectangle and the highlights did not show
 * Options (Firefox): "Closing a new tab selects the tab next to it" (Advanced). With "Set opening tab property for new tabs" on, closing a new tab went back to the tab the links came from. With both on, it selects the tab next to it, as after a middle-click, and the tab of a download link still closes once the download starts (#484)
 * Fixed: links and checkboxes in a closed menu were selected, eg: a drop-down that is hidden with opacity: 0 and pointer-events: none (since v3.3.0)
+* Fixed: buttons that the page turns off with pointer-events: none were selected and clicked (since v3.3.0)
 
 v3.3.0 / 2026-12-01
 ===================
