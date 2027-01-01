@@ -157,6 +157,15 @@ describe('OpenUrlsInTabs placement', () => {
 		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u3', '#3']);
 	});
 
+	test('TABS_OPEN_NATURAL skips opened tabs that were moved to another window, their place is one in that window', async () => {
+		await open(['u1', 'u2']);
+		Object.assign(strip.tabs.find(t => t.url === 'u2'), { windowId: 8, index: 9 });
+		strip.api.query.mockClear();
+		await open(['u3']);
+
+		expect(strip.api.create.mock.calls.at(-1)[0]).toMatchObject({ url: 'u3', index: 3 });	// After u1
+	});
+
 	test('TABS_OPEN_NATURAL falls back to the active tab when every opened tab is gone', async () => {
 		await open(['u1']);
 		strip.closeUrl('u1');
@@ -515,6 +524,50 @@ describe('failed tab opens (#578, #579)', () => {
 
 		expect(strip.api.create.mock.calls.map(([p]) => [p.url, p.windowId, p.openerTabId])).toEqual([['a', 7, 2], ['b', 7, undefined]]);
 		expect(errors).toEqual([]);
+	});
+
+	describe('the tab the links were selected in, when another tab is active by the time they open', () => {
+		const sendFrom = (tab, urls) => run('onMessage')({ Action: run('OPEN_URLS_IN_TABS'), tUrls: urls }, { tab }, () => {});
+
+		test('is the one the new tabs open next to, in its window, container and as its openers', async () => {
+			let source = { ...strip.tabs[1] };	// As it was when the message was sent
+
+			setPrefs({ SetOwnershipTabID_FF: true });
+			Object.assign(strip.tabs[1], { active: false });
+			Object.assign(strip.tabs[2], { active: true, windowId: 8, cookieStoreId: 'c8' });
+			strip.tabs.unshift({ id: 9, windowId: 7, cookieStoreId: 'c1' });	// The source tab moved one to the right
+			strip.tabs.forEach((t, i) => t.index = i);
+
+			sendFrom(source, ['a', 'b']);
+			await settled();
+
+			expect(strip.order()).toEqual(['#9', '#1', '#2', 'a', 'b', '#3']);
+			expect(strip.api.create.mock.calls.map(([p]) => [p.windowId, p.cookieStoreId, p.openerTabId])).toEqual([[7, 'c2', 2], [7, 'c2', 2]]);
+		});
+
+		test('also decides which tab bar "at the end" means', async () => {
+			let source = { ...strip.tabs[1] };
+
+			setPrefs({ OpenTabs: run('TABS_OPEN_END') });
+			sendFrom(source, ['a']);
+			await settled();
+
+			expect(strip.api.query).toHaveBeenCalledWith({ windowId: 7 });
+			expect(strip.order()).toEqual(['#1', '#2', '#3', 'a']);
+		});
+
+		test('is replaced by the active tab when it was closed', async () => {
+			let source = { ...strip.tabs[1] };
+
+			strip.tabs.splice(1, 1);
+			Object.assign(strip.tabs[1], { active: true, index: 1 });
+
+			sendFrom(source, ['a']);
+			await settled();
+
+			expect(strip.order()).toEqual(['#1', '#3', 'a']);
+			expect(errors).toEqual([]);
+		});
 	});
 
 	test('a failed tab is logged and not retried', async () => {
