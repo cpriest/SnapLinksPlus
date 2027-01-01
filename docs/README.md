@@ -111,4 +111,9 @@ Snap Links Plus is a Firefox addon that lets you draw a lasso around links, chec
 * Copy to Clipboard
 * Bookmark in a New Folder
 
-[Links](Links.md ':include')
+[Gitter-Lobby]: https://gitter.im/SnapLinks/Lobby
+[Issues-Open]: https://github.com/cpriest/SnapLinksPlus/issues?q=is%3Aissue+is%3Aopen+sort%3Acomments-desc
+[Issues-Bugs]: https://github.com/cpriest/SnapLinksPlus/issues?q=is%3Aissue+is%3Aopen+label%3Abug+sort%3Acomments-desc
+[Issues-Enh]: https://github.com/cpriest/SnapLinksPlus/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement+sort%3Areactions-%2B1-desc
+[>>Tutorial]: Tutorial.md
+[>>Contributing]: Contributing.md
