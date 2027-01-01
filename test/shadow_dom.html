@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Links, checkboxes and buttons inside web components (shadow DOM) (#447)</title>
+	<style>
+		body { font: 16px sans-serif; margin: 20px; max-width: 900px; }
+		h2 { font-size: 18px; margin: 24px 0 6px; }
+		p.how { margin: 0 0 10px; color: #444; font-size: 14px; }
+		test-row, test-link, test-check, test-aria-check, test-menu { display: block; margin: 6px 0; }
+		.under { position: relative; }
+		.cover { position: absolute; inset: 0; background: #fdd; }
+	</style>
+</head>
+<body>
+<p>The elements below are in the open shadow roots of web components, as on archive.org. Lasso each section on its own.</p>
+
+<h2>1. Links two components deep</h2>
+<p class="how">Expected: 3 of 6 Links, the titles, each with its own box. They open in this order: 1, 2, 3.</p>
+<div id="nested"><test-list></test-list></div>
+
+<h2>2. Link text that the page puts into a slot</h2>
+<p class="how">Expected: 3 Links. With "Copy links with their titles", the titles are Plain text, Bold text and With an icon.</p>
+<div id="slotted">
+	<test-link to="plain">Plain text</test-link>
+	<test-link to="bold"><b>Bold text</b></test-link>
+	<test-link to="icon"><test-icon></test-icon> With an icon</test-link>
+</div>
+
+<h2>3. A link of the page around a component</h2>
+<p class="how">Expected: 1 Link.</p>
+<div id="around"><a href="https://example.com/around"><test-icon></test-icon></a></div>
+
+<h2>4. Checkboxes</h2>
+<p class="how">Expected: 2 Checkboxes, both checked after the first selection and unchecked after the second.</p>
+<div id="checks">
+	<test-check>One</test-check>
+	<test-check>Two</test-check>
+</div>
+
+<h2>5. Components with role="checkbox" and a checkbox inside</h2>
+<p class="how">Expected: 2 Checkboxes, not 4. Each is clicked once: both are checked after the first selection and unchecked after the second.</p>
+<div id="ariachecks">
+	<test-aria-check role="checkbox" aria-checked="false">Three</test-aria-check>
+	<test-aria-check role="checkbox" aria-checked="false">Four</test-aria-check>
+</div>
+
+<h2>6. Hidden and covered links</h2>
+<p class="how">Expected: 1 Link, "Shown". The others are in a closed menu or below the red box.</p>
+<div id="hidden">
+	<test-menu></test-menu>
+	<div class="under"><test-link to="covered">Covered</test-link><div class="cover"></div></div>
+	<test-link to="shown">Shown</test-link>
+</div>
+
+<h2>7. A part that scrolls inside a component</h2>
+<p class="how">Hold the selection over some links and turn the mouse wheel: the boxes stay on the links.</p>
+<div id="scroller"><test-scroller></test-scroller></div>
+
+<script>
+	/** Defines a component whose shadow root shows the HTML */
+	function define(name, html, init = () => {}) {
+		customElements.define(name, class extends HTMLElement {
+			connectedCallback() {
+				this.attachShadow({ mode: 'open' }).innerHTML = html(this);
+				init(this, this.shadowRoot);
+			}
+		});
+	}
+
+	define('test-row', (host) => `<a href="https://example.com/title/${host.dataset.n}" style="font-size: 20px">Title ${host.dataset.n}</a>
+		<a href="https://example.com/author/${host.dataset.n}" style="font-size: 13px">Author ${host.dataset.n}</a>`);
+	define('test-list', () => [1, 2, 3].map(n => `<div><test-row data-n="${n}"></test-row></div>`).join(''));
+	define('test-link', (host) => `<a href="https://example.com/slot/${host.getAttribute('to')}"><slot></slot></a>`);
+	define('test-icon', () => '<svg width="60" height="20"><rect width="60" height="20" fill="#36c"></rect></svg>');
+	define('test-check', () => '<label><input type="checkbox"> <slot></slot></label>');
+	define('test-aria-check', () => '<input type="checkbox" tabindex="-1"> <slot></slot>', (host, root) => {
+		let box = root.querySelector('input');
+
+		host.addEventListener('click', (e) => {
+			if(e.composedPath()[0] !== box)
+				box.checked = !box.checked;
+			host.setAttribute('aria-checked', host.checked = box.checked);
+		});
+	});
+	define('test-menu', () => `<div style="opacity: 0; pointer-events: none"><a href="https://example.com/menu/1">Menu 1</a></div>
+		<div style="visibility: hidden"><a href="https://example.com/menu/2">Menu 2</a></div>`);
+	define('test-scroller', () => `<div id="box" style="height: 120px; overflow: auto; border: 1px solid #ccc">
+		${Array.from({ length: 20 }, (_, i) => `<div style="margin: 6px"><a href="https://example.com/scroll/${i + 1}">Scrolled link ${i + 1}</a></div>`).join('')}</div>`);
+</script>
+</body>
+</html>

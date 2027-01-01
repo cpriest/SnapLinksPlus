@@ -2,6 +2,7 @@
 
 
 /* exported CreateElement, dir, RateReporter, AddModsToEvent, GetClientDims, SamePageKey, LinkPageKey, UniqueLinks */
+/* exported QueryAll, ElementAt, IsWithin, ElementText */
 
 /**
  * Handy shortcut for creating an element or element tree
@@ -209,4 +210,104 @@ function UniqueLinks(Links) {
 		seen.add(key);
 		return true;
 	});
+}
+
+// A component that is, or is inside, one of these is one control together with what is in its shadow root
+const WholeControls = '[role="checkbox"], [role="radio"], [role="switch"], [role="button"]';
+
+/**
+ * Returns the elements under root that match the selector, in page order, also those in open shadow roots (#447).  Except in
+ *	WholeControls: the checkbox inside a component with role="checkbox" is the same one, and clicking both would toggle it twice.
+ *
+ * @param {Document|ShadowRoot} root
+ * @param {string}              selector
+ * @param {ShadowRoot[]}        [Roots]     The shadow roots looked into are added to this array
+ *
+ * @returns {Element[]}
+ */
+function QueryAll(root, selector, Roots = []) {
+	let Matches = new Set(root.querySelectorAll(selector)),
+		Found   = [];
+
+	for(let elem of root.querySelectorAll('*')) {
+		if(Matches.has(elem))
+			Found.push(elem);
+		if(elem.shadowRoot && !elem.hasAttribute('aria-checked') && !elem.closest(WholeControls)) {
+			Roots.push(elem.shadowRoot);
+			Found = Found.concat(QueryAll(elem.shadowRoot, selector, Roots));
+		}
+	}
+	return Found;
+}
+
+/**
+ * Returns what document.elementFromPoint() finds, looking into the components (shadow roots) that elem is in, and no others
+ *
+ * @param {Element} elem
+ * @param {number}  x       Client coordinates
+ * @param {number}  y
+ *
+ * @returns {Element|null}
+ */
+function ElementAt(elem, x, y) {
+	let Hosts = [],
+		found = document.elementFromPoint(x, y);
+
+	for(let host = elem.getRootNode().host; host; host = host.getRootNode().host)
+		Hosts.unshift(host);
+
+	// From the document inwards: Firefox's shadowRoot.elementFromPoint() also finds elements that something outside the root covers.
+	//	Chrome's returns the host for text in a slot, elementsFromPoint() the element in the root that shows it
+	for(let host of Hosts) {
+		if(found !== host)
+			break;
+		found = host.shadowRoot.elementsFromPoint(x, y)[0] || host;
+	}
+	return found;
+}
+
+/**
+ * Whether elem is outer or shows inside it, like outer.contains(elem), but also through slots and shadow roots
+ *
+ * @param {Element|null} elem
+ * @param {Element}      outer
+ *
+ * @returns {boolean}
+ */
+function IsWithin(elem, outer) {
+	while(elem && elem !== outer)
+		elem = elem.assignedSlot || elem.parentElement || elem.getRootNode().host;
+
+	return Boolean(elem);
+}
+
+/**
+ * Returns the text an element shows: its innerText (textContent for SVG), which leaves out what the page puts into a slot in it
+ *
+ * @param {Element} elem
+ *
+ * @returns {string}
+ */
+function ElementText(elem) {
+	// Nothing for a <slot> that is not in a shadow root, which shows its own content
+	let Slotted = elem.assignedNodes?.({ flatten: true }) || [];
+
+	if(!Slotted.length && !elem.querySelector?.('slot'))
+		return elem.innerText ?? elem.textContent ?? '';
+
+	let isVisible = getComputedStyle(elem).visibility === 'visible';
+
+	return Array.from(Slotted.length ? Slotted : elem.childNodes, (node) => {
+		if(node.nodeType === Node.TEXT_NODE)
+			return isVisible ? node.data : '';
+		if(node.nodeType !== Node.ELEMENT_NODE)
+			return '';
+
+		let { display } = getComputedStyle(node);
+
+		if(display === 'none')
+			return '';
+		// A block and a line break start a new line
+		return /^(inline|contents)/.test(display) && node.localName !== 'br' ? ElementText(node) : ` ${ElementText(node)} `;
+	}).join('');
 }

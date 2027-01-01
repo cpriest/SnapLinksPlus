@@ -87,7 +87,7 @@ class RectMapper {
 					let closestLabel = elem.closest('LABEL');
 					if(closestLabel) {Rects = Rects.concat($A(closestLabel.getClientRects()));}
 					else if(elem.id) {
-						for(let label of document.querySelectorAll('LABEL[for="' + elem.id + '"]'))
+						for(let label of elem.getRootNode().querySelectorAll('LABEL[for="' + elem.id + '"]'))
 							Rects = Rects.concat($A(label.getClientRects()));
 					}
 				}
@@ -180,8 +180,15 @@ const ButtonSelector = 'button:not([role=checkbox], [role=radio]), input[type=bu
  * @return {boolean}
  */
 function IsShown(elem) {
-	let opacityElem = elem.matches('input[type=checkbox], input[type=radio]') ? elem.parentElement : elem;
+	let opacityElem = elem.matches('input[type=checkbox], input[type=radio]') ? elem.parentElement || elem.getRootNode().host : elem;
 	return elem.checkVisibility({ visibilityProperty: true }) && opacityElem.checkVisibility({ opacityProperty: true });
+}
+
+/**
+ * A scroll inside a shadow root, which the listener on the document (EventHandler) does not hear of
+ */
+function onShadowRootScroll() {
+	pub(ElementPositionsChanged, {});
 }
 
 /**
@@ -234,7 +241,9 @@ class ElementIndexer {
 		if(this._Elements)
 			return this._Elements;
 
-		this._Elements = new Set(document.querySelectorAll(
+		let ShadowRoots = [];
+
+		this._Elements = new Set(QueryAll(document,
 			[
 				'A[href]:not([href=""])',
 				'INPUT[type="button"]',
@@ -248,8 +257,13 @@ class ElementIndexer {
 				'*[role="button"]',
 				'*[role="link"]',
 				'*[role="radio"]',
-			].join(', ')
+			].join(', '),
+			ShadowRoots
 		));
+
+		// Adding the same listener again does nothing
+		for(let root of ShadowRoots)
+			root.addEventListener('scroll', onShadowRootScroll, true);
 
 //		console.log($('STYLE').map((elem) => elem.innerText));
 		let rr, offset = { x: window.scrollX, y: window.scrollY },
@@ -396,11 +410,11 @@ class ElementIndexer {
 							top  = r.top + (r.height / 2) - offset.y;
 
 						if(left > 0 && left < clientWidth && top > 0 && top < clientHeight) {
-							let elPoint = document.elementFromPoint(left, top);
+							let elPoint = ElementAt(elem, left, top);
 
-							if(elPoint != elem && !elem.contains(elPoint) && elPoint.tagName !== 'LABEL' &&
-							!(elPoint.contains(elem) && getComputedStyle(elem).pointerEvents === 'none' && !elem.matches(ButtonSelector) && IsShown(elem)) &&
-							!Array.from(elem.labels || []).some(label => label.contains(elPoint))) {
+							if(!IsWithin(elPoint, elem) && elPoint.tagName !== 'LABEL' &&
+							!(IsWithin(elem, elPoint) && getComputedStyle(elem).pointerEvents === 'none' && !elem.matches(ButtonSelector) && IsShown(elem)) &&
+							!Array.from(elem.labels || []).some(label => IsWithin(elPoint, label))) {
 								elemNotes.Obscured = true;
 								this.BoundaryIndex[j].delete(elem);
 

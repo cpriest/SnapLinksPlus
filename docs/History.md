@@ -1,3 +1,7 @@
+Unreleased
+==========
+* Fixed: links, buttons, checkboxes and radio buttons inside web components (open shadow DOM) were not selected, eg: the search results of archive.org (#447)
+
 v3.4.0 / 2027-01-01
 ===================
 * Selection: press X while selecting to switch to the next group of elements, eg: from the titles of a list to the smaller author links, then to the buttons, checkboxes or radio buttons. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it, eg: 6 of 13 Links (group 1/2), and the group X selects next is marked with a dashed magenta line. The key can be any letter, digit or sign, or none: click it in the Advanced options, then press the new one (#634, @Nawid3333)

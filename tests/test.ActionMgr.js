@@ -91,7 +91,7 @@ describe('ActUpon links', () => {
 			{ href: 'http://a/', innerText: '  Article\n  title ' },
 			{ href: 'http://b/', innerText: '', getAttribute: (name) => name === 'title' ? 'Tooltip' : null },
 			{ href: 'http://a/', innerText: 'comments' },
-			{ href: 'http://c/', innerText: '', getAttribute: () => null, querySelector: () => ({ alt: ' Logo ' }) },
+			{ href: 'http://c/', innerText: '', getAttribute: () => null, querySelector: (css) => (css == 'img[alt]' ? { alt: ' Logo ' } : null) },
 			{ href: 'http://d/' },
 		];
 
