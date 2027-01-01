@@ -2,6 +2,8 @@ Unreleased
 ==========
 * Fixed: links opened from a pinned tab, with other pinned tabs to its right, opened in a mixed-up order
 * Fixed (Firefox): with "Open in background unloaded" and "Switch focus to new tab or window" both on, the last link did not open. It opens loaded now, as the tab that gets the focus
+* Fixed: on a page with a checkbox or radio button whose id contains a quote, eg: a 13" filter in a shop, a selection picked up nothing
+* Fixed (Chrome, Edge): a link whose center was right at the edge of the window could keep the selection from updating
 
 v3.4.0 / 2027-01-01
 ===================

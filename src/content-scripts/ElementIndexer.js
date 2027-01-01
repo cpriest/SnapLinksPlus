@@ -86,8 +86,8 @@ class RectMapper {
 				if(['checkbox', 'radio'].indexOf(elem.type) !== -1) {
 					let closestLabel = elem.closest('LABEL');
 					if(closestLabel) {Rects = Rects.concat($A(closestLabel.getClientRects()));}
-					else if(elem.id) {
-						for(let label of document.querySelectorAll('LABEL[for="' + elem.id + '"]'))
+					else {
+						for(let label of elem.labels)
 							Rects = Rects.concat($A(label.getClientRects()));
 					}
 				}
@@ -395,7 +395,8 @@ class ElementIndexer {
 						let left = r.left + (r.width / 2) - offset.x,
 							top  = r.top + (r.height / 2) - offset.y;
 
-						if(left > 0 && left < clientWidth && top > 0 && top < clientHeight) {
+						// Chrome rounds the point: in the last half pixel it is outside the window, where no element is found
+						if(left > 0 && Math.round(left) < clientWidth && top > 0 && Math.round(top) < clientHeight) {
 							let elPoint = document.elementFromPoint(left, top);
 
 							if(elPoint != elem && !elem.contains(elPoint) && elPoint.tagName !== 'LABEL' &&
