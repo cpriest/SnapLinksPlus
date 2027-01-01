@@ -1,3 +1,8 @@
+Unreleased
+==========
+* Fixed (Chrome, Edge): closing the tabs Snap Links opened leads back to the tab the links came from, as after a middle-click, not to the tab next to them (#531)
+* Fixed: links opened from the tab that was active when they started to open. After a switch to another tab or window while they waited ("Use a single queue for opening links"), they opened there, in its container. They open from the tab they were selected in now
+
 v3.4.0 / 2027-01-01
 ===================
 * Selection: press X while selecting to switch to the next group of elements, eg: from the titles of a list to the smaller author links, then to the buttons, checkboxes or radio buttons. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it, eg: 6 of 13 Links (group 1/2), and the group X selects next is marked with a dashed magenta line. The key can be any letter, digit or sign, or none: click it in the Advanced options, then press the new one (#634, @Nawid3333)

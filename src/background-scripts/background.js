@@ -166,7 +166,7 @@ function HandleMessage(msg, sender) {
 			browser.runtime.reload();
 			break;
 		case OPEN_URLS_IN_TABS:
-			QueueOpen(async () => OpenUrlsInTabs(await SkipVisited(msg.tUrls)));
+			QueueOpen(async () => OpenUrlsInTabs(await SkipVisited(msg.tUrls), sender.tab));
 			break;
 		case OPEN_URLS_IN_WINDOW:
 			QueueOpen(async () => OpenUrlsInWindow(await SkipVisited(msg.tUrls), sender.tab));
@@ -318,26 +318,28 @@ function QueueOpen(open) {
 
 /**
  * @param {string[]} urls
+ * @param {Tab}      [sourceTab]    The tab the links were selected in, defaults to the active tab
  * @return {Promise<void>}
  */
-async function OpenUrlsInTabs(urls) {
-	let activeTab = await ActiveTab();
+async function OpenUrlsInTabs(urls, sourceTab) {
+	// Where that tab is now: the user may have moved it, or gone to another tab or window, while the links waited in the queue
+	sourceTab = (sourceTab && await browser.tabs.get(sourceTab.id).catch(() => undefined)) || await ActiveTab();
 
 	let tabsLeft   = urls.length,
 		tabsOpened = 0,
 		startIndex,
 		previousTabId,	// The tab this selection opened last, see SelectNeighborOnClose()
-		tabStack   = await TabStacks.get(activeTab.id);
+		tabStack   = await TabStacks.get(sourceTab.id);
 
 	switch(Prefs.OpenTabs) {
 		case TABS_OPEN_END:
 			let openTabs = await browser.tabs.query({
-				currentWindow: true,
+				windowId: sourceTab.windowId,
 			});
 			startIndex   = openTabs.length;
 			break;
 		case TABS_OPEN_RIGHT:
-			startIndex = activeTab.index + 1;
+			startIndex = sourceTab.index + 1;
 			break;
 		case TABS_OPEN_NATURAL:
 			/* Naturally means similar to Firefox does with middle-click on a URL as of 2021-08-27
@@ -350,15 +352,19 @@ async function OpenUrlsInTabs(urls) {
 			for(let tabId of Array.from(tabStack)) {
 				try {
 					//noinspection JSCheckFunctionSignatures
-					resolvedTab = await browser.tabs.get(tabId);
-					break;
+					let openedTab = await browser.tabs.get(tabId);
+
+					if(openedTab.windowId === sourceTab.windowId) {	// Its index is one in its own window
+						resolvedTab = openedTab;
+						break;
+					}
 				} catch(error) {
 					// Tab is no longer available, take it off the stack
-					tabStack.shift();
+					tabStack.splice(tabStack.indexOf(tabId), 1);
 				}
 			}
 
-			startIndex = (resolvedTab?.index || activeTab.index) + 1;
+			startIndex = (resolvedTab?.index || sourceTab.index) + 1;
 			break;
 	}
 
@@ -367,14 +373,16 @@ async function OpenUrlsInTabs(urls) {
 			url:      url,
 			active:   Prefs.SwitchFocusToNewTab ? (--tabsLeft) === 0 : false,	// Activate the last tab to be opened
 			index:    startIndex + tabsOpened,
-			windowId: activeTab.windowId,
+			windowId: sourceTab.windowId,
 		};
 
+		// Chrome always sets the opener, as a middle-click does, so closing the new tabs leads back to the tab the links came from (#531)
+		// That tab may have been closed (#579), or moved to another window, while tabs are still opening
+		if((!isFirefox || Prefs.SetOwnershipTabID_FF) && await TabIsInWindow(sourceTab.id, sourceTab.windowId))
+			props.openerTabId = sourceTab.id;
+
 		if(isFirefox) {
-			props.cookieStoreId = activeTab.cookieStoreId;
-			// The opener tab may have been closed while tabs are still opening (#579)
-			if(Prefs.SetOwnershipTabID_FF && await TabExists(activeTab.id))
-				props.openerTabId = activeTab.id;
+			props.cookieStoreId = sourceTab.cookieStoreId;
 			if(Prefs.NewTabsOpenUnloaded)
 				props.discarded = true;
 		}
@@ -392,12 +400,12 @@ async function OpenUrlsInTabs(urls) {
 		tabStack.unshift(newTab.id);
 
 		// Next to a tab in a group, the new tab joins that group, as a middle-clicked link's tab does (#528)
-		if(activeTab.groupId >= 0 && Prefs.OpenTabs != TABS_OPEN_END) {
-			await browser.tabs.group({ groupId: activeTab.groupId, tabIds: newTab.id })
+		if(sourceTab.groupId >= 0 && Prefs.OpenTabs != TABS_OPEN_END) {
+			await browser.tabs.group({ groupId: sourceTab.groupId, tabIds: newTab.id })
 				.catch(error => console.error(`Error while adding ${url} to its tab group: `, error));
 		}
 
-		if(props.openerTabId !== undefined && Prefs.SelectNeighborOnClose_FF) {
+		if(isFirefox && props.openerTabId !== undefined && Prefs.SelectNeighborOnClose_FF) {
 			await SelectNeighborOnClose(newTab, previousTabId)
 				.catch(error => console.error(`Error while setting the tab to select when ${url} closes: `, error));
 		}
@@ -405,7 +413,7 @@ async function OpenUrlsInTabs(urls) {
 
 		await sleep(Prefs.NewTabDelayMS);
 	}
-	await TabStacks.set(activeTab.id, tabStack);
+	await TabStacks.set(sourceTab.id, tabStack);
 }
 
 /**
@@ -496,7 +504,7 @@ async function OpenUrlsInWindow(urls, sourceTab) {
 
 	// Firefox for Android has no windows
 	if(!browser.windows)
-		return OpenUrlsInTabs(urls);
+		return OpenUrlsInTabs(urls, sourceTab);
 
 	sourceTab = sourceTab || await ActiveTab();
 
@@ -549,7 +557,7 @@ async function OpenUrlsInSeparateWindows(urls, sourceTab) {
 
 	// Firefox for Android has no windows
 	if(!browser.windows)
-		return OpenUrlsInTabs(urls);
+		return OpenUrlsInTabs(urls, sourceTab);
 
 	sourceTab = sourceTab || await ActiveTab();
 
@@ -569,13 +577,15 @@ async function OpenUrlsInSeparateWindows(urls, sourceTab) {
 }
 
 /**
+ * Whether the tab is open, in the given window: the browser does not open a tab whose openerTabId is closed or in another window
+ *
  * @param {number} tabId
+ * @param {number} windowId
  * @return {Promise<boolean>}
  */
-async function TabExists(tabId) {
+async function TabIsInWindow(tabId, windowId) {
 	try {
-		await browser.tabs.get(tabId);
-		return true;
+		return (await browser.tabs.get(tabId)).windowId === windowId;
 	} catch(error) {
 		return false;
 	}
