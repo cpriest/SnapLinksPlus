@@ -53,7 +53,7 @@ Select many links, checkboxes, radio buttons or buttons on a page at once by dra
 | `clipboardWrite` | The "Copy links" action writes the URLs (and titles, if the user chose that format) of the selected links to the clipboard. |
 | `offscreen` | The service worker has no clipboard. An offscreen document with the CLIPBOARD reason writes the copied links. It closes when the copy is done. |
 | `bookmarks` (optional) | Requested only when the user chooses the "Bookmark links" action. Creates one folder with the selected links. |
-| `history` (optional, new after 3.3.0) | Requested only when the user turns on "Open only links I have not visited before". Looks up whether the selected links are in the browsing history, and leaves out those that are. Nothing read from the history is stored or sent. |
+| `history` (optional, since 3.4.0) | Requested only when the user turns on "Open only links I have not visited before". Looks up whether the selected links are in the browsing history, and leaves out those that are. Nothing read from the history is stored or sent. |
 | `cookies` (Firefox only, not asked by these stores) | Opens links in the same container as the tab they came from (`cookieStoreId`). Snap Links reads no cookies. |
 | `browserSettings` (Firefox only, not asked by these stores) | Opens the context menu on the release of the right mouse button while that button selects. |
 | Host permission (content scripts on `<all_urls>`, all frames) | The user can drag a selection on any page, and in its frames. The content script draws the rectangle, finds the links and form elements inside it, and acts on them. It reads the page's address (for the list of sites where Snap Links is off), links and form elements, and does not send them to the developer. |

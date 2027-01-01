@@ -1,24 +1,24 @@
-Unreleased
-==========
-* Selection: press X while selecting to switch to the next group of elements, eg: from the titles of a list to the smaller author links, then to the buttons, checkboxes or radio buttons. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it, eg: 6 of 13 Links (group 1/2), and the group X selects next is marked with a dashed magenta line. The key can be any letter, digit or sign, or none: click it in the Advanced options, then press the new one
-* Selection: press Z while selecting to add the current group of links or buttons, then switch to another one with X: the selection acts on both, eg: the titles and their authors. Press Z again to take a group out. Checkboxes and radio buttons are not combined with other groups. The counter shows how many groups are added, eg: 13 Links (group 2/2, 1 added). The key can be any letter, digit or sign, or none: click it in the Advanced options, then press the new one
-* Fixed (Firefox): Alt pressed and released during a selection, before the mouse button, could open the menu bar
-* Fixed: radio buttons were not highlighted when the selection acted on them
-* Fixed: in a selection started at the left or top edge of the page, the counter stayed at that edge. It is always at the mouse pointer now
-* Selection: the counter is see-through, so the links below it can be seen
-* Fixed: of several links to the same page, the selection highlighted only one, so eg: an author named in each row looked selected in one row only. Each of them is highlighted now, except a picture or a number (a thumbnail, an avatar, a duration) next to a link to the same page that shows words (#613)
-* Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526)
-* Fixed: a press of the mouse button that does not become a selection, eg: a right-click, no longer puts Snap Links' elements into the page for as long as the button is held. Some web editors saved them into the text (#355)
-* Fixed: links opened from a tab in a tab group open in that group, as a middle-clicked link does (#528)
-* Fixed: links that a page loads while the selection is held, eg: more results as it scrolls down, were not selected (#141)
-* Fixed: in some pop-ups the selection worked, but the selection rectangle and the highlights were hidden behind the pop-up, eg: a <dialog>, a cookie banner, or a part of the page shown full screen
-* Options: "Open only links I have not visited before" (Advanced) leaves out links to pages that are in the browser history, ie: pages that were loaded before. Snap Links asks for permission to read the browsing history when it is turned on (#475)
-* Toolbar button that turns Snap Links on and off. While it is off the button shows "off", and the right mouse button works as without Snap Links. The options page leads to the browser's own page for setting a keyboard shortcut (#612)
-* Fixed: with the middle mouse button selecting and middle-click paste on (Linux, or middlemouse.paste in Firefox), a selection also pasted into the focused text box, eg: a chat. A middle-button selection now opens the links only (#421)
-* Fixed: after a selection with the left or middle mouse button, the next right-click showed no context menu
-* Fixed: in a pop-up that locks the scrolled page behind it, eg: "All Albums" on genius.com, links were selected but the selection rectangle and the highlights did not show
-* Options (Firefox): "Closing a new tab selects the tab next to it" (Advanced). With "Set opening tab property for new tabs" on, closing a new tab went back to the tab the links came from. With both on, it selects the tab next to it, as after a middle-click, and the tab of a download link still closes once the download starts (#484)
-* Fixed: links and checkboxes in a closed menu were selected, eg: a drop-down that is hidden with opacity: 0 and pointer-events: none (since v3.3.0)
+v3.4.0 / 2027-01-01
+===================
+* Selection: press X while selecting to switch to the next group of elements, eg: from the titles of a list to the smaller author links, then to the buttons, checkboxes or radio buttons. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it, eg: 6 of 13 Links (group 1/2), and the group X selects next is marked with a dashed magenta line. The key can be any letter, digit or sign, or none: click it in the Advanced options, then press the new one (#634, @Nawid3333)
+* Selection: press Z while selecting to add the current group of links or buttons, then switch to another one with X: the selection acts on both, eg: the titles and their authors. Press Z again to take a group out. Checkboxes and radio buttons are not combined with other groups. The counter shows how many groups are added, eg: 13 Links (group 2/2, 1 added). The key can be any letter, digit or sign, or none: click it in the Advanced options, then press the new one (#634, @Nawid3333)
+* Toolbar button that turns Snap Links on and off. While it is off the button shows "off", and the right mouse button works as without Snap Links. The options page leads to the browser's own page for setting a keyboard shortcut (#612, #641, @Nawid3333)
+* Options: "Open only links I have not visited before" (Advanced) leaves out links to pages that are in the browser history, ie: pages that were loaded before. Snap Links asks for permission to read the browsing history when it is turned on (#475, #627, @Nawid3333)
+* Options (Firefox): "Closing a new tab selects the tab next to it" (Advanced). With "Set opening tab property for new tabs" on, closing a new tab went back to the tab the links came from. With both on, it selects the tab next to it, as after a middle-click, and the tab of a download link still closes once the download starts (#484, #636, @hanming5)
+* Selection: the counter is see-through, so the links below it can be seen (#634, @Nawid3333)
+* Fixed: on Google Search, a selection over the results kept only the Google logo or the videos and left the results out. A link now counts as large as the heading inside it, eg: a search result's title (#526, #621, @Nawid3333)
+* Fixed: links that a page loads while the selection is held, eg: more results as it scrolls down, were not selected (#141, #625, @Nawid3333)
+* Fixed: links opened from a tab in a tab group open in that group, as a middle-clicked link does (#528, #624, @Nawid3333)
+* Fixed: in some pop-ups the selection worked, but the selection rectangle and the highlights were hidden behind the pop-up, eg: a <dialog>, a cookie banner, or a part of the page shown full screen (#638, @Nawid3333)
+* Fixed: in a pop-up that locks the scrolled page behind it, eg: "All Albums" on genius.com, links were selected but the selection rectangle and the highlights did not show (#637, @Nawid3333)
+* Fixed: of several links to the same page, the selection highlighted only one, so eg: an author named in each row looked selected in one row only. Each of them is highlighted now, except a picture or a number (a thumbnail, an avatar, a duration) next to a link to the same page that shows words (#613, #634, @Nawid3333)
+* Fixed: radio buttons were not highlighted when the selection acted on them (#634, @Nawid3333)
+* Fixed: in a selection started at the left or top edge of the page, the counter stayed at that edge. It is always at the mouse pointer now (#634, @Nawid3333)
+* Fixed: a press of the mouse button that does not become a selection, eg: a right-click, no longer puts Snap Links' elements into the page for as long as the button is held. Some web editors saved them into the text (#355, #622, @Nawid3333)
+* Fixed: with the middle mouse button selecting and middle-click paste on (Linux, or middlemouse.paste in Firefox), a selection also pasted into the focused text box, eg: a chat. A middle-button selection now opens the links only (#421, #626, @Nawid3333)
+* Fixed: after a selection with the left or middle mouse button, the next right-click showed no context menu (#626, @Nawid3333)
+* Fixed (Firefox): Alt pressed and released during a selection, before the mouse button, could open the menu bar (#634, @Nawid3333)
+* Fixed: links and checkboxes in a closed menu were selected, eg: a drop-down that is hidden with opacity: 0 and pointer-events: none (since v3.3.0) (#640, @draarivpatel-ui)
 * Fixed: buttons that the page turns off with pointer-events: none were selected and clicked (since v3.3.0)
 
 v3.3.0 / 2026-12-01
