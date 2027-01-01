@@ -99,7 +99,7 @@ describe('categorizing by attributes', () => {
 	});
 
 	test.each([
-		['checkbox', 'Checkboxes'], ['button', 'Clickable'], ['link', 'Links'], ['radio', 'RadioButtons'], ['BUTTON', 'Clickable'],
+		['checkbox', 'Checkboxes'], ['button', 'Clickable'], ['link', 'Clickable'], ['radio', 'RadioButtons'], ['BUTTON', 'Clickable'],
 	])('role=%s lands in %s', (role, category) => {
 		let c = make(build(`<span id="s" role="${role}">s</span>`));
 
@@ -112,6 +112,16 @@ describe('categorizing by attributes', () => {
 
 	test.each(['tab', 'combobox', 'menuitem', 'switch'])('a button with role=%s is that widget, not a clickable button', (role) => {
 		expect(make(build(`<button id="b" role="${role}">b</button>`)).All).toEqual([]);
+	});
+
+	test('an element with role=link is clicked: it has no URL to open, and opened an empty tab', () => {
+		let c = make(build('<span id="s" role="link">Go</span>'));
+		expect(c.Clickable).toHaveLength(1);
+		expect(c.Links).toHaveLength(0);
+
+		c = make(build('<span id="s" role="link">Go</span><a id="a" href="/x">Link</a>'));
+		expect(c.GreatestType).toBe(run('CT_LINKS'));
+		expect(c.Links.map(el => el.id)).toEqual(['a']);
 	});
 
 	test('a button with role=link is still clicked: it has no URL to open', () => {
