@@ -166,6 +166,21 @@ describe('OpenUrlsInTabs placement', () => {
 		expect(strip.api.create.mock.calls.at(-1)[0]).toMatchObject({ url: 'u3', index: 3 });	// After u1
 	});
 
+	test('TABS_OPEN_NATURAL forgets only the closed tab, not one in another window, so it counts again once it is back', async () => {
+		const tab = (url) => strip.tabs.find(t => t.url === url);
+
+		await open(['u1', 'u2']);
+		tab('u2').windowId = 8;
+		strip.closeUrl('u1');
+		await open(['u3']);
+
+		tab('u2').windowId = 7;
+		strip.closeUrl('u3');
+		await open(['u4']);
+
+		expect(strip.order()).toEqual(['#1', '#2', 'u2', 'u4', '#3']);
+	});
+
 	test('TABS_OPEN_NATURAL falls back to the active tab when every opened tab is gone', async () => {
 		await open(['u1']);
 		strip.closeUrl('u1');

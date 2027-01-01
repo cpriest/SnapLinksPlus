@@ -360,7 +360,7 @@ async function OpenUrlsInTabs(urls, sourceTab) {
 					}
 				} catch(error) {
 					// Tab is no longer available, take it off the stack
-					tabStack.shift();
+					tabStack.splice(tabStack.indexOf(tabId), 1);
 				}
 			}
 
