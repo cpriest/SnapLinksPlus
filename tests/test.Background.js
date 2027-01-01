@@ -219,8 +219,19 @@ describe('OpenUrlsInTabs tab properties', () => {
 
 		let props = strip.api.create.mock.calls[0][0];
 		expect(props).not.toHaveProperty('cookieStoreId');
-		expect(props).not.toHaveProperty('openerTabId');
 		expect(props).not.toHaveProperty('discarded');
+	});
+
+	test('other browsers always get the opener id, without an option, while the opener tab exists (#531)', async () => {
+		await load({ location: { protocol: 'chrome-extension:' } });
+		strip.api.create.mockImplementationOnce(async (props) => {
+			strip.tabs.splice(1, 1);	// The opener (active tab 2) closes after the first tab opens
+			return { ...props, id: 99 };
+		});
+
+		await run('OpenUrlsInTabs')(['u1', 'u2']);
+
+		expect(created().map(p => p.openerTabId)).toEqual([2, undefined]);
 	});
 });
 
@@ -488,6 +499,21 @@ describe('failed tab opens (#578, #579)', () => {
 		await settled();
 
 		expect(strip.api.create.mock.calls.map(([p]) => [p.url, p.openerTabId])).toEqual([['a', 2], ['b', undefined], ['c', undefined]]);
+		expect(errors).toEqual([]);
+	});
+
+	test('openerTabId is set only while the opener tab is in the window the tabs open in', async () => {
+		setPrefs({ SetOwnershipTabID_FF: true });
+		failCreate(props => 'openerTabId' in props && strip.tabs.find(t => t.id === props.openerTabId).windowId !== props.windowId);
+		strip.api.create.mockImplementationOnce(async (props) => {
+			strip.tabs.splice(1, 1, { ...strip.tabs[1], windowId: 8 });	// The opener (active tab 2) moves to another window after the first tab opens
+			return { ...props, id: 99 };
+		});
+
+		send(['a', 'b']);
+		await settled();
+
+		expect(strip.api.create.mock.calls.map(([p]) => [p.url, p.windowId, p.openerTabId])).toEqual([['a', 7, 2], ['b', 7, undefined]]);
 		expect(errors).toEqual([]);
 	});
 

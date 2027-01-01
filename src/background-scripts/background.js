@@ -370,11 +370,13 @@ async function OpenUrlsInTabs(urls) {
 			windowId: activeTab.windowId,
 		};
 
+		// Chrome always sets the opener, as a middle-click does, so closing the new tabs leads back to the tab the links came from (#531)
+		// That tab may have been closed (#579), or moved to another window, while tabs are still opening
+		if((!isFirefox || Prefs.SetOwnershipTabID_FF) && await TabIsInWindow(activeTab.id, activeTab.windowId))
+			props.openerTabId = activeTab.id;
+
 		if(isFirefox) {
 			props.cookieStoreId = activeTab.cookieStoreId;
-			// The opener tab may have been closed while tabs are still opening (#579)
-			if(Prefs.SetOwnershipTabID_FF && await TabExists(activeTab.id))
-				props.openerTabId = activeTab.id;
 			if(Prefs.NewTabsOpenUnloaded)
 				props.discarded = true;
 		}
@@ -397,7 +399,7 @@ async function OpenUrlsInTabs(urls) {
 				.catch(error => console.error(`Error while adding ${url} to its tab group: `, error));
 		}
 
-		if(props.openerTabId !== undefined && Prefs.SelectNeighborOnClose_FF) {
+		if(isFirefox && props.openerTabId !== undefined && Prefs.SelectNeighborOnClose_FF) {
 			await SelectNeighborOnClose(newTab, previousTabId)
 				.catch(error => console.error(`Error while setting the tab to select when ${url} closes: `, error));
 		}
@@ -569,13 +571,15 @@ async function OpenUrlsInSeparateWindows(urls, sourceTab) {
 }
 
 /**
+ * Whether the tab is open, in the given window: the browser does not open a tab whose openerTabId is closed or in another window
+ *
  * @param {number} tabId
+ * @param {number} windowId
  * @return {Promise<boolean>}
  */
-async function TabExists(tabId) {
+async function TabIsInWindow(tabId, windowId) {
 	try {
-		await browser.tabs.get(tabId);
-		return true;
+		return (await browser.tabs.get(tabId)).windowId === windowId;
 	} catch(error) {
 		return false;
 	}
