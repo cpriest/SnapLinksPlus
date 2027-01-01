@@ -6,7 +6,7 @@
 /* global test, expect, describe, beforeEach, jest, require */
 
 const { loadScriptsInDom }                    = require('./_support/loadScripts');
-const { place, build, setDocumentSize, stubHitTesting } = require('./_support/dom');
+const { place, build, setDocumentSize, stubHitTesting, stubCheckVisibility } = require('./_support/dom');
 
 const Scripts = [
 	'StoragePrefs.js', 'CSP.js', 'globals.js', 'content-scripts/Utility.js', 'content-scripts/SelectionRect.js',
@@ -189,6 +189,7 @@ describe('ElementIndexer', () => {
 
 		setDocumentSize(1000, 1000);
 		stubHitTesting(positions, els, obscuredBy);
+		stubCheckVisibility();
 
 		run('ElemDocRects = new RectMapper()');
 		run('SvgOverlay = { AddRect() {}, AddPoint() {}, AddIndexBoundaryMark() {}, Release() {} }').Overlay = els.overlay;
@@ -266,6 +267,40 @@ describe('ElementIndexer', () => {
 			indexer.UpdateIndex();
 
 			expect(ids(search(200, 0, 460, 60))).toEqual(['bare', 'cb']);
+		});
+
+		test.each([
+			['visibility: hidden', 'visibility: hidden; pointer-events: none'],
+			['opacity: 0', 'opacity: 0; pointer-events: none'],
+		])('links in a closed menu (%s; pointer-events: none) are not selected', (name, style) => {
+			setup(`<div id="page"><div id="menu" style="${style}"><a id="hidden" href="/1">1</a></div><a id="shown" href="/2">2</a></div>`,
+				{ hidden: [210, 10, 240, 40], shown: [310, 10, 340, 40], page: [200, 0, 460, 60] },
+				{ obscuredBy: { hidden: 'page' } });
+			indexer.UpdateIndex();
+
+			expect(ids(search(200, 0, 460, 60))).toEqual(['shown']);
+		});
+
+		test('a link that is transparent itself is not selected', () => {
+			setup('<div id="page"><a id="hidden" href="/1" style="opacity: 0; pointer-events: none">1</a></div>',
+				{ hidden: [210, 10, 240, 40], page: [200, 0, 460, 60] }, { obscuredBy: { hidden: 'page' } });
+			indexer.UpdateIndex();
+
+			expect(ids(search(200, 0, 460, 60))).toEqual([]);
+		});
+
+		test.each([
+			['checkbox', ['cb']],
+			['radio', ['cb']],
+			['button', []],
+			['submit', []],
+			['reset', []],
+		])('a transparent pointer-events: none %s over a drawn box selects %j', (type, expected) => {
+			setup(`<div id="wrap"><input id="cb" type="${type}" style="opacity: 0; pointer-events: none"></div>`,
+				{ cb: [410, 10, 440, 40], wrap: [405, 5, 445, 50] }, { obscuredBy: { cb: 'wrap' } });
+			indexer.UpdateIndex();
+
+			expect(ids(search(400, 0, 460, 60))).toEqual(expected);
 		});
 
 		test('a pointer-events: none element covered by an unrelated element is still excluded', () => {
