@@ -505,6 +505,21 @@ describe('controls of the page itself are never selected', () => {
 		expect(ElementsOf(make(build(html)).Clickable)).toEqual(['x']);
 	});
 
+	test.each([
+		['disabled', '<input id="x" type="checkbox" disabled>'],
+		['disabled', '<input id="x" type="radio" disabled>'],
+		['aria-disabled', '<div id="x" role="checkbox" aria-checked="false" aria-disabled="true"></div>'],
+	])('a %s checkbox or radio button is left out: %s', (_label, html) => {
+		expect(make(build(html)).All).toEqual([]);
+	});
+
+	test('disabled checkboxes do not win over the links, eg: a task list on GitHub', () => {
+		let c = make(build('<input type="checkbox" disabled><input type="checkbox" disabled checked><a id="a" href="/1">Task 1</a>'));
+
+		expect(c.GreatestType).toBe('Links');
+		expect(ElementsOf(c.ActOn)).toEqual(['a']);
+	});
+
 	test('a link that also opens a menu is still a link: it leads to a page', () => {
 		let c = make(build('<a id="a" href="/products" aria-haspopup="true" aria-expanded="false">Products</a>'));
 

@@ -315,6 +315,13 @@ class EventHandler {
 	 * @param {MouseEvent} e
 	 */
 	BeginDrag(e) {
+		// The release of the last press never came, eg: the page stopped the event: its timer would go on forever
+		if(this.Dragging) {
+			clearInterval(this.mmTimer);
+			pub(DragCompleted, { SelectedElements: [], e: e });
+			delete this.SelectedElements;
+		}
+
 		this.Dragging = true;
 		this.SetContextMenuShown(false);
 		this.FirstInit();

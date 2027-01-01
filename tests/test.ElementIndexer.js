@@ -82,6 +82,17 @@ describe('RectMapper', () => {
 			expect(mapper.get(rd)).toHaveLength(3);
 		});
 
+		test('a checkbox whose id holds a quote, eg: a 13" filter in a shop', () => {
+			let { f, l } = build('<div id="f"><input type="checkbox"></div><label id="l"></label>'),
+				cb       = f.firstElementChild;
+
+			cb.id = l.htmlFor = 'size-13"';
+			place(cb, [10, 10, 20, 20]);
+			place(l, [10, 30, 20, 90]);
+
+			expect(mapper.get(cb).map(r => [r.top, r.left, r.bottom, r.right])).toEqual([[10, 10, 20, 20], [10, 30, 20, 90]]);
+		});
+
 		test('other input types do not pick up labels', () => {
 			let { t, l } = build('<input id="t" type="text"><label id="l" for="t"></label>');
 			place(t, [0, 0, 10, 10]);
@@ -318,6 +329,15 @@ describe('ElementIndexer', () => {
 			indexer.UpdateIndex();
 
 			expect(ids(search(400, 0, 460, 60))).toEqual(expected);
+		});
+
+		test('an element whose center is in the last half pixel of the window, where Chrome finds nothing, does not stop the search', () => {
+			setup('<a id="a" href="/1">1</a><a id="b" href="/2">2</a>', { a: [window.innerHeight - 10.4, 10, window.innerHeight + 10, 40], b: [700, 10, 720, 40] });
+			let find = document.elementFromPoint;
+			document.elementFromPoint = (x, y) => (Math.round(y) < window.innerHeight ? find(x, y) : null);
+			indexer.UpdateIndex();
+
+			expect(ids(search(690, 0, 800, 60))).toEqual(['a', 'b']);
 		});
 
 		test('a pointer-events: none element covered by an unrelated element is still excluded', () => {

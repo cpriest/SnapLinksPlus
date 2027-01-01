@@ -201,7 +201,9 @@ class CategorizedCollection {
 				this.Unknown.push(elem);
 		}
 		if(!this.Legacy) {
-			this.Clickable = this.Clickable.filter(elem => !this.IsPageControl(elem));
+			this.Clickable    = this.Clickable.filter(elem => !this.IsPageControl(elem));
+			this.Checkboxes   = this.Checkboxes.filter(elem => !this.IsDisabled(elem));
+			this.RadioButtons = this.RadioButtons.filter(elem => !this.IsDisabled(elem));
 
 			// Drop icon-only links (vote arrows, share icons) when the lasso holds anything that shows content
 			//noinspection JSBitwiseOperatorUsage
@@ -396,11 +398,22 @@ class CategorizedCollection {
 
 		if((popup !== null && popup.toLowerCase() != 'false') || elem.hasAttribute('aria-expanded') || elem.hasAttribute('aria-pressed'))
 			return true;
-		if(elem.disabled === true || elem.matches(':disabled') || (elem.getAttribute('aria-disabled') || '').toLowerCase() == 'true')
+		if(this.IsDisabled(elem))
 			return true;
 
 		// An input button shows its value, or a default label (Submit, Reset) without one
 		return elem.tagName != 'INPUT' && !this.ShowsLabel(elem);
+	}
+
+	/**
+	 * Whether an element is disabled, so a click on it does nothing
+	 *
+	 * @param {Element} elem	The element being checked
+	 *
+	 * @return {boolean}
+	 */
+	IsDisabled(elem) {
+		return elem.disabled === true || elem.matches(':disabled') || (elem.getAttribute('aria-disabled') || '').toLowerCase() == 'true';
 	}
 
 	/**

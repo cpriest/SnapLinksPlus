@@ -843,6 +843,19 @@ describe('finishing the drag', () => {
 		observer.disconnect();
 	});
 
+	test('a press after a lost release starts over, and its release leaves no lasso behind', () => {
+		down(90, 90);
+		move(210, 140);	// Around a.  Its release never comes, eg: the page stops the event
+
+		down(290, 90);
+		move(410, 140);	// Around b
+		up(410, 140);
+		jest.advanceTimersByTime(300);
+
+		expect(container()).toBeNull();
+		expect(sent().map(msg => msg.tUrls)).toEqual([['http://x.test/b']]);
+	});
+
 	test('Escape cancels, and the mouseup that follows does nothing', () => {
 		down(50, 50);
 		move(450, 200);
