@@ -1,24 +1,17 @@
 # Privacy
 
-Snap Links collects no data. It makes no network requests of its own, and sends nothing it reads or stores to its developers or to anyone else.
+This information is up to date as of January 1, 2027. It is about the Snap Links extension for Microsoft Edge, Chrome and Firefox.
 
-**What it reads**
+**What Snap Links uses**
 
-* While you make a selection: the links, checkboxes, radio buttons and buttons of the page, to find those inside it and act on them.
-* The address of the page, to check it against your list of sites where Snap Links is off.
-* Your browsing history, only if you turn on "Open only links I have not visited before" and allow it. Snap Links then looks up whether the links you selected are in the history, to leave those out. It keeps nothing of what it reads.
+* The address, links and controls of the pages you visit, to let you select links and controls and act on them.
+* Your browsing history, only if you turn on "Open only links I have not visited before" and allow it, to leave out links you have visited.
+* Your settings. Your browser stores them, and may sync them through your browser account.
 
-**What it stores, in your browser**
+**What Snap Links shares**
 
-* Your settings, including the list of sites where Snap Links is off. If your browser syncs extension data, it copies them to your other computers through your browser account. "Use local storage for preferences" (Advanced) keeps them on this computer from then on; what was synced before stays in your browser account.
-* The version last installed, to tell you about an update. Until the browser closes, also which tabs it opened, to put the next ones in order.
+Snap Links does not send this information to its developer, and does not sell it.
 
-**What it writes for you**
+The use of this information complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
 
-* Copied links go to the clipboard, and bookmarked links into a new bookmark folder, when you choose those actions.
-
-**Your control**
-
-* Turn "Open only links I have not visited before" off, and Snap Links no longer reads the history. In Firefox you can also take the permission back, in the add-on's **Permissions** tab.
-
-This applies to Snap Links in Microsoft Edge, Firefox and Chrome. Questions: <https://github.com/cpriest/SnapLinksPlus/issues>
+Questions: <https://github.com/cpriest/SnapLinksPlus/issues>
