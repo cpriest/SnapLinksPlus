@@ -1,3 +1,8 @@
+Unreleased
+==========
+* Fixed: links opened from a pinned tab, with other pinned tabs to its right, opened in a mixed-up order
+* Fixed (Firefox): with "Open in background unloaded" and "Switch focus to new tab or window" both on, the last link did not open. It opens loaded now, as the tab that gets the focus
+
 v3.4.0 / 2027-01-01
 ===================
 * Selection: press X while selecting to switch to the next group of elements, eg: from the titles of a list to the smaller author links, then to the buttons, checkboxes or radio buttons. A group is the links of one text size, the buttons of one text size, the checkboxes, or the radio buttons. When a selection holds more than one group, the counter shows it, eg: 6 of 13 Links (group 1/2), and the group X selects next is marked with a dashed magenta line. The key can be any letter, digit or sign, or none: click it in the Advanced options, then press the new one (#634, @Nawid3333)

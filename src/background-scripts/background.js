@@ -362,6 +362,10 @@ async function OpenUrlsInTabs(urls) {
 			break;
 	}
 
+	// The browser opens a tab after the pinned ones, also with an index between them: there each new tab would open before the last one
+	let pinnedTabs = await browser.tabs.query({ windowId: activeTab.windowId, pinned: true });
+	startIndex     = Math.max(startIndex, pinnedTabs.length);
+
 	for(let url of urls) {
 		let props = {
 			url:      url,
@@ -375,7 +379,7 @@ async function OpenUrlsInTabs(urls) {
 			// The opener tab may have been closed while tabs are still opening (#579)
 			if(Prefs.SetOwnershipTabID_FF && await TabExists(activeTab.id))
 				props.openerTabId = activeTab.id;
-			if(Prefs.NewTabsOpenUnloaded)
+			if(Prefs.NewTabsOpenUnloaded && !props.active)	// Firefox refuses to open an active tab unloaded
 				props.discarded = true;
 		}
 

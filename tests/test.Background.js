@@ -28,7 +28,7 @@ function makeTabStrip() {
 		order:    () => tabs.map(t => t.url || `#${t.id}`),
 		closeUrl: (url) => { tabs.splice(tabs.findIndex(t => t.url === url), 1); renumber(); },
 		api:      {
-			query:  jest.fn(async (q) => q.active ? tabs.filter(t => t.active) : tabs.filter(t => q.hidden !== false || !t.hidden)),
+			query:  jest.fn(async (q) => q.active ? tabs.filter(t => t.active) : tabs.filter(t => (q.hidden !== false || !t.hidden) && (!q.pinned || t.pinned))),
 			get:    jest.fn(async (id) => {
 				let tab = tabs.find(t => t.id === id);
 				if(!tab)
@@ -36,8 +36,11 @@ function makeTabStrip() {
 				return tab;
 			}),
 			create: jest.fn(async (props) => {
+				if(props.active && props.discarded)	// As Firefox does
+					throw new Error('Active tabs cannot be created and discarded.');
+
 				let tab = { ...props, id: nextId++ };
-				tabs.splice(props.index, 0, tab);
+				tabs.splice(Math.max(props.index, tabs.filter(t => t.pinned).length), 0, tab);	// Both browsers keep the pinned tabs first
 				renumber();
 				return tab;
 			}),
@@ -157,6 +160,16 @@ describe('OpenUrlsInTabs placement', () => {
 		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u3', '#3']);
 	});
 
+	test.each(['TABS_OPEN_NATURAL', 'TABS_OPEN_RIGHT'])('%s from a pinned tab opens the links in order after the pinned tabs', async (placement) => {
+		Object.assign(strip.tabs[0], { pinned: true, active: true });
+		Object.assign(strip.tabs[1], { pinned: true, active: false });
+		setPrefs({ OpenTabs: run(placement) });
+
+		await open(['u1', 'u2', 'u3']);
+
+		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u2', 'u3', '#3']);
+	});
+
 	test('TABS_OPEN_NATURAL falls back to the active tab when every opened tab is gone', async () => {
 		await open(['u1']);
 		strip.closeUrl('u1');
@@ -199,9 +212,18 @@ describe('OpenUrlsInTabs tab properties', () => {
 	test('Firefox: optional opener id and discarded (unloaded) tabs', async () => {
 		setPrefs({ SetOwnershipTabID_FF: true, NewTabsOpenUnloaded: true });
 
-		await open(['u1']);
+		await open(['u1', 'u2']);
 
 		expect(created()[0]).toMatchObject({ openerTabId: 2, discarded: true });
+	});
+
+	test('Firefox: the tab that gets the focus is not opened unloaded, Firefox would refuse to open it', async () => {
+		setPrefs({ SwitchFocusToNewTab: true, NewTabsOpenUnloaded: true });
+
+		await open(['u1', 'u2']);
+
+		expect(strip.order()).toEqual(['#1', '#2', 'u1', 'u2', '#3']);
+		expect(created()[1]).toMatchObject({ active: true });
 	});
 
 	test('Firefox options are off by default', async () => {
